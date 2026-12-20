@@ -16,7 +16,7 @@ import { diaCompleto, metaSemana, conquistasPorPessoa, medalhasNovas, mesesHoje,
 import { fmtPeso, fmtCm, textoDiferencas, serie } from '../js/tipos/medidas.js';
 import { pendentes, avisosVacina, nomePendente } from '../js/tipos/vacina.js';
 import { alimentosDe, lerOutros, comidas, novidadesEntre, previa, explorador, juntar } from '../js/comidas.js';
-import { TEMAS, temaDoDia, temaEmUso, cssDoTema, PADRAO, AUTOMATICO } from '../js/temas.js';
+import { TEMAS, temaDoDia, temaEmUso, cssDoTema, PADRAO, AUTOMATICO, escolhaValida } from '../js/temas.js';
 import { diasParaMedia, numerosDoDia, resumoPeriodo, blocosResumo, comparar, seriesRelatorio, maiorSemCoco } from '../js/resumo.js';
 
 export function igual(obtido, esperado, msg = '') {
@@ -1263,6 +1263,8 @@ export function casos({ grupo, teste }) {
     igual(temaEmUso(AUTOMATICO, '2026-12-20').id, ids[0]);
     igual(temaEmUso('lavanda', '2026-12-20').id, 'lavanda');
     igual(temaEmUso('nao-existe', '2026-12-20').id, 'areia');
+    igual([null, '', 'nao-existe'].map(escolhaValida), [AUTOMATICO, AUTOMATICO, AUTOMATICO], 'nunca escolheu: Automático');
+    igual(['areia', 'lavanda', AUTOMATICO].map(escolhaValida), ['areia', 'lavanda', AUTOMATICO], 'escolha guardada fica');
   });
   teste('CSS do tema: só na tela, com claro e escuro; o padrão não precisa', () => {
     igual(cssDoTema(TEMAS[0]), '');

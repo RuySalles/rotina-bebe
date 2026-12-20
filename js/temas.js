@@ -1,6 +1,6 @@
 // Temas (fase 27): 10 conjuntos de cores, cada um com claro e escuro. Cada celular escolhe o seu (localStorage,
 // nada vai para a planilha) ou usa o Automático, que troca um por dia, em sequência (todos os celulares no
-// Automático ficam com o mesmo tema no mesmo dia).
+// Automático ficam com o mesmo tema no mesmo dia). Quem nunca escolheu fica no Automático.
 //
 // Um tema só troca variáveis do :root do css/app.css (fundo, cartões, textos, cor principal, fonte e peso do título,
 // arredondamento). As cores dos registros (tipo.cor) não mudam. O claro/escuro continua seguindo o celular.
@@ -87,11 +87,12 @@ export function cssDoTema(tema) {
 const CHAVE = 'rb_tema';
 const CHAVE_CSS = 'rb_tema_css';
 
+/** Escolha guardada no celular; sem escolha (ou um tema que deixou de existir) = Automático. */
+export const escolhaValida = (v) => (v === AUTOMATICO || TEMAS.some((t) => t.id === v) ? v : AUTOMATICO);
+
+/** Só lê: nunca grava nada ao abrir (a escolha só é gravada quando alguém toca num tema em Ajustes). */
 export function lerEscolha() {
-  try {
-    const v = localStorage.getItem(CHAVE);
-    return v === AUTOMATICO || TEMAS.some((t) => t.id === v) ? v : PADRAO;
-  } catch { return PADRAO; }
+  try { return escolhaValida(localStorage.getItem(CHAVE)); } catch { return AUTOMATICO; }
 }
 
 let aplicado = null;

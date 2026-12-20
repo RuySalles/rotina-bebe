@@ -31,7 +31,7 @@ Publicado no GitHub Pages (`.github/workflows/pages.yml`). Backend: Google Apps 
 - `js/comidas.js` → alimentos reconhecidos no "O que comeu" (+ "Outros alimentos"), primeira vez de cada um, cartão
   Comidas no Resumo, novidades no Sintoma e no relatório, medalha Explorador (do bebê). Só leitura dos registros
 - `js/temas.js` → 10 temas (claro/escuro) e o Automático (um por dia); escolha por celular (localStorage), em
-  Ajustes → Aparência. Tema = só variáveis do `:root`; as cores dos tipos não mudam. Para criar um, acrescente em `TEMAS`
+  Ajustes → Aparência; sem escolha guardada = Automático (abrir o app nunca grava a escolha). Tema = só variáveis do `:root`; as cores dos tipos não mudam. Para criar um, acrescente em `TEMAS`
 - `js/grafico.js` → gráfico de evolução (SVG) para tipos com `evolucao(ctx)`, ex. `js/tipos/medidas.js` (peso em kg,
   altura e cabeça em cm; diferença desde a anterior; nunca comparar com curvas de crescimento)
 - `js/tipos/vacina.js` (próxima dose, aviso e lembrete), `js/tipos/consulta.js` (agendavel: marcada à frente) e

@@ -924,7 +924,8 @@ se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimen
   Terracota, Oceano, Pêssego, Grafite e Mostarda. Cada um tem claro e escuro (que continuam seguindo o celular) e muda
   fundo, cartões, textos, cor principal, fonte do título e arredondamento. As cores dos registros não mudam.
 - **Automático:** um tema por dia, em sequência; depois do décimo volta ao primeiro. Quem estiver no Automático vê o
-  mesmo tema no mesmo dia. Se o app estiver aberto na virada do dia, troca sozinho.
+  mesmo tema no mesmo dia. Se o app estiver aberto na virada do dia, troca sozinho. **É o padrão** de quem nunca
+  escolheu um tema; quem já escolheu continua com a escolha (o app só grava quando alguém toca num tema).
 - A escolha é **deste celular** (não vai para a planilha): você e sua esposa escolhem cada um o seu.
 - O relatório impresso e as imagens para compartilhar continuam no visual de sempre.
 
@@ -935,6 +936,7 @@ se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimen
 - [ ] Fechar e abrir o app: abre direto no tema escolhido, sem piscar o de sempre.
 - [ ] No outro celular, o tema continua o dele.
 - [ ] Escolher **Automático**: o bloco diz "hoje: …"; amanhã o tema é outro.
+- [ ] Num celular que nunca escolheu tema, o bloco diz "Automático · hoje: …".
 - [ ] Voltar para **Areia** deixa tudo como era.
 
 ---

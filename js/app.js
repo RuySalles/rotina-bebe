@@ -2,7 +2,7 @@
 
 import * as store from './store.js';
 import { montarTipos } from './tipos/index.js';
-import { lerRemedios, corPara, MODOS, HORA_REF_PADRAO, horaValida } from './tipos/remedio.js';
+import { lerRemedios, tipoDoRemedio, corPara, MODOS, HORA_REF_PADRAO, horaValida } from './tipos/remedio.js';
 import { descreverAjuste } from './tipos/ajuste.js';
 import { ritmoDoSono } from './tipos/sono.js';
 import { ritmoDoLeite } from './tipos/alimentacao.js';
@@ -1348,21 +1348,14 @@ function salvarBotoesInicio(texto) {
   render();
 }
 
-/** Remédios em uso (Tylenol, cadastrados ativos, amoxicilina durante o tratamento) e encerrados. */
+/** Remédios em uso (Tylenol e cadastrados ativos) e encerrados. Um remédio antigo do código sem doses nem plano não aparece. */
 function remediosNaLista() {
-  const cadastrados = lerRemedios(estado.config);
-  const amox = TIPOS.amoxicilina;
-  const amoxEmUso = !!amox && (!amox.naInicio || amox.naInicio(ctx));
+  const cadastrados = lerRemedios(estado.config)
+    .filter((r) => !r.tipo || ctx.doTipo(r.tipo).length || ctx.plano(r.tipo))
+    .map((r) => ({ id: tipoDoRemedio(r), r }));
   return {
-    emUso: [
-      ...cadastrados.filter((r) => r.ativo).map((r) => ({ id: `remedio_${r.id}`, r })),
-      ...(amoxEmUso ? [{ id: 'amoxicilina' }] : []),
-      { id: 'tylenol' }
-    ],
-    encerrados: [
-      ...cadastrados.filter((r) => !r.ativo).map((r) => ({ id: `remedio_${r.id}`, r })),
-      ...(amox && !amoxEmUso ? [{ id: 'amoxicilina' }] : [])
-    ]
+    emUso: [...cadastrados.filter((x) => x.r.ativo), { id: 'tylenol' }],
+    encerrados: cadastrados.filter((x) => !x.r.ativo)
   };
 }
 
@@ -1400,11 +1393,6 @@ function blocoRemedio({ id, r }) {
     const dose = gotas ? (c.tylenol_dose_gotas ? `${c.tylenol_dose_gotas} gotas` : '') : (c.tylenol_dose_ml ? `${num(c.tylenol_dose_ml)} mL` : '');
     detalhe = ['Só se precisar', gotas ? 'Paracetamol gotas' : 'Tylenol Bebê', dose].filter(Boolean).join(' · ');
     conteudo = formTylenol();
-  } else if (id === 'amoxicilina') {
-    const plano = ctx.plano('amoxicilina');
-    detalhe = [c.amoxicilina_dose_ml ? `${num(c.amoxicilina_dose_ml)} mL` : '',
-      plano?.horarios.length ? `plano até ${quandoCurto(plano.horarios.at(-1), ctx.agora)}` : 'sem plano'].filter(Boolean).join(' · ');
-    conteudo = formAmoxicilina() + formPlano(tipo);
   }
   return bloco(`rem:${id}`, cabecaBloco(tipo.rotulo, detalhe, tipo.icone), conteudo, 'bloco--remedio', estiloCor(tipo));
 }
@@ -1435,24 +1423,6 @@ function formTylenol() {
         <span>Máximo de doses em 24 horas</span>
         <input name="tylenol_max_24h" inputmode="numeric" value="${esc(c.tylenol_max_24h || '')}" placeholder="${c.tylenol_apresentacao === 'gotas' ? 'Conforme a bula das gotas' : 'A bula do Tylenol Bebê diz 5'}">
         <small>${c.tylenol_max_24h ? 'Confira sempre com a bula do remédio em uso ou a orientação médica.' : 'Ainda não preenchido. Preencha conforme a bula ou a orientação médica.'}</small>
-      </label>
-      <button class="botao botao--cheio" type="submit">Salvar</button>
-    </form>`;
-}
-
-function formAmoxicilina() {
-  const c = estado.config;
-  return `
-    <form class="form" data-form="config">
-      <label class="campo">
-        <span>Dose da receita (mL)</span>
-        <input name="amoxicilina_dose_ml" inputmode="decimal" value="${decimal(c.amoxicilina_dose_ml)}" placeholder="Como na receita do pediatra">
-        <small>Já vem preenchida ao registrar uma dose.</small>
-      </label>
-      <label class="campo">
-        <span>Frasco preparado em</span>
-        <input name="amoxicilina_frasco_preparado" type="date" max="${chaveDia(ctx.agora)}" value="${esc(c.amoxicilina_frasco_preparado || '')}">
-        <small>Depois de misturado com água, a bula diz que vale 14 dias na geladeira. Ao preparar um frasco novo, troque a data.</small>
       </label>
       <button class="botao botao--cheio" type="submit">Salvar</button>
     </form>`;
@@ -1576,7 +1546,7 @@ function formRemedio(r) {
       <button class="botao botao--cheio" type="submit">${r ? 'Salvar alterações' : 'Adicionar remédio'}</button>
       ${r ? `<button class="botao botao--perigo" type="button" data-acao="encerrar-remedio" data-id="${esc(r.id)}">${r.ativo ? 'Encerrar remédio' : 'Reativar remédio'}</button>
       <p class="ajuda">${r.ativo ? 'Encerrar tira o remédio da tela inicial. As doses continuam no Histórico.' : 'Reativar volta o remédio para a tela inicial.'}</p>
-      ${ctx.doTipo(`remedio_${r.id}`).length ? '' : `<button class="botao botao--perigo" type="button" data-acao="excluir-remedio" data-id="${esc(r.id)}">Excluir remédio</button>
+      ${ctx.doTipo(tipoDoRemedio(r)).length ? '' : `<button class="botao botao--perigo" type="button" data-acao="excluir-remedio" data-id="${esc(r.id)}">Excluir remédio</button>
       <p class="ajuda">Só aparece para remédio sem nenhuma dose registrada (ex. cadastrado por engano).</p>`}` : ''}
     </form>`;
 }
@@ -1645,7 +1615,7 @@ function voltarAjuste(evento) {
     try { def = antes ? JSON.parse(antes) : null; } catch { return toast('Não foi possível voltar este ajuste'); }
     if (!def) {
       if (i < 0) return toast('Já está assim');
-      if (ctx.doTipo(`remedio_${alvo}`).length) return toast('Esse remédio já tem doses. Em vez de excluir, use Encerrar.', 4000);
+      if (ctx.doTipo(tipoDoRemedio(lista[i])).length) return toast('Esse remédio já tem doses. Em vez de excluir, use Encerrar.', 4000);
       lista.splice(i, 1);
     } else if (i >= 0) lista[i] = def;
     else lista.push(def);
@@ -1705,7 +1675,7 @@ function salvarFormRemedio(form) {
     lista.push(novo);
     // Fecha o "Adicionar" e abre o remédio novo (para um de horários fixos, os horários do plano estão nele).
     blocosAbertos.delete('rem:novo');
-    blocosAbertos.add(`rem:remedio_${novo.id}`);
+    blocosAbertos.add(`rem:${tipoDoRemedio(novo)}`);
   }
   salvarRemedios(lista);
   toast(atual ? 'Remédio salvo' : modo === 'fixo' ? 'Remédio adicionado. Preencha os horários do plano logo abaixo.' : 'Remédio adicionado', modo === 'fixo' && !atual ? 4500 : 2800);
@@ -1730,11 +1700,11 @@ function salvarFormAjustes(form) {
   if (tipoForm === 'config') {
     // Cada bloco de Ajustes tem só alguns campos: grava só os que estão neste formulário.
     const CHAVES = ['nome_bebe', 'nascimento', 'febre_limite_c', 'tylenol_max_24h', 'tylenol_apresentacao', 'tylenol_dose_ml',
-      'tylenol_dose_gotas', 'amoxicilina_dose_ml', 'amoxicilina_frasco_preparado'];
+      'tylenol_dose_gotas'];
     const valores = {};
     for (const chave of CHAVES) if (form.elements[chave]) valores[chave] = String(form.elements[chave].value ?? '').trim();
     if ('tylenol_apresentacao' in valores) valores.tylenol_apresentacao = valores.tylenol_apresentacao === 'gotas' ? 'gotas' : 'suspensao';
-    for (const chave of ['tylenol_dose_ml', 'amoxicilina_dose_ml']) {
+    for (const chave of ['tylenol_dose_ml']) {
       if (!(chave in valores)) continue;
       const dose = numero(valores[chave]);
       if (valores[chave] && (dose === null || dose <= 0 || dose > 10)) {
@@ -1744,10 +1714,6 @@ function salvarFormAjustes(form) {
     }
     if (valores.tylenol_dose_gotas && !(/^\d+$/.test(valores.tylenol_dose_gotas) && Number(valores.tylenol_dose_gotas) >= 1 && Number(valores.tylenol_dose_gotas) <= 60)) {
       return toast('A dose em gotas precisa ser um número inteiro (ex.: 7)');
-    }
-    const preparo = valores.amoxicilina_frasco_preparado;
-    if (preparo && (!/^\d{4}-\d{2}-\d{2}$/.test(preparo) || preparo > chaveDia(Date.now()))) {
-      return toast('Confira a data em que o frasco foi preparado');
     }
     if (valores.nascimento && (!/^\d{4}-\d{2}-\d{2}$/.test(valores.nascimento) || valores.nascimento > chaveDia(Date.now()))) {
       return toast('Confira a data de nascimento');
@@ -2224,7 +2190,8 @@ app.addEventListener('click', async (e) => {
     render();
   } else if (acao === 'excluir-remedio') {
     // Só existe para remédio sem doses: nenhum registro da aba eventos fica sem dono.
-    if (ctx.doTipo(`remedio_${b.dataset.id}`).length) return toast('Esse remédio já tem doses. Use Encerrar.');
+    const alvoR = lerRemedios(estado.config).find((x) => x.id === b.dataset.id);
+    if (alvoR && ctx.doTipo(tipoDoRemedio(alvoR)).length) return toast('Esse remédio já tem doses. Use Encerrar.');
     if (b.dataset.armado !== '1') {
       b.dataset.armado = '1';
       b.textContent = 'Toque de novo para excluir';

@@ -119,7 +119,7 @@ export function resumoPeriodo(ctx, tipos, inicio, fim) {
 
   // Intercorrências
   const limite = ctx.numeroConfig('febre_limite_c') ?? LIMITE_FEBRE_PADRAO;
-  const ehRemedio = (t) => !!t.remedio || ['amoxicilina', 'tylenol'].includes(t.id);
+  const ehRemedio = (t) => !!t.remedio || ['tylenol'].includes(t.id);
   const remedios = tipos.filter((t) => !t.interno && ehRemedio(t)).map((t) => {
     const doses = ctx.doTipo(t.id).filter(naJanela);
     return { id: t.id, rotulo: t.rotulo, doses: doses.length, dias: new Set(doses.map((e) => chaveDia(e.t))).size };

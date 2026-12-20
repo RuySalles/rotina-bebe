@@ -5,9 +5,11 @@
 // Definição: { id, nome, dose, modo: 'fixo' | 'intervalo' | 'diario' | 'se_precisar', cadaH?, horaRef?, minimoH?, maxDia?,
 //   lembrete?, ativo, cor }
 // horaRef (só no diário, "HH:MM"): passando dessa hora sem dose no dia, entra no card PRÓXIMO.
+// tipo (só nos LEGADOS): remédio que já existia no código antes do cadastro; as doses antigas têm esse tipo, e a
+// aba eventos nunca é reescrita, então o remédio cadastrado continua usando o tipo antigo.
 
 import {
-  statusPlano, casarPlano, liberacao, contarEmJanela, numero, fmtHora, fmtData, fmtDuracao, chaveDia, deDataHoraSP, tratamentoAcabou
+  statusPlano, casarPlano, liberacao, contarEmJanela, numero, fmtMl, fmtHora, fmtData, fmtDuracao, chaveDia, deDataHoraSP, tratamentoAcabou
 } from '../regras.js';
 
 export const PREFIXO = 'remedio_';
@@ -23,6 +25,24 @@ const HORA = 60 * MIN;
 
 export const corPara = (n) => CORES[n % CORES.length];
 
+/**
+ * Remédios que eram programados no código (fase 29). Enquanto a lista de Ajustes não tem um remédio com esse tipo,
+ * ele aparece nela como encerrado, montado com o que estava em Ajustes. Ao salvar a lista, vira um cadastrado comum.
+ */
+const LEGADOS = {
+  amoxicilina: (config) => {
+    const ml = numero(config.amoxicilina_dose_ml);
+    return {
+      id: 'amoxicilina', tipo: 'amoxicilina', nome: 'Amoxicilina', dose: ml ? fmtMl(ml) : '', modo: 'fixo', minimoH: 1,
+      lembrete: 'Pela bula: agite o frasco antes e use a colher ou seringa dosadora. Não pare antes do fim do tratamento, mesmo que melhore.',
+      ativo: false, cor: '#3F8F8A'
+    };
+  }
+};
+
+/** Tipo de evento das doses do remédio. */
+export const tipoDoRemedio = (r) => r.tipo || PREFIXO + r.id;
+
 const positivo = (v) => {
   const n = numero(v);
   return n !== null && n > 0 ? n : null;
@@ -31,8 +51,11 @@ const positivo = (v) => {
 /** config.remedios (JSON) → definições válidas. Texto inválido vira lista vazia. */
 export function lerRemedios(config = {}) {
   let lista;
-  try { lista = JSON.parse(config.remedios || '[]'); } catch { return []; }
-  if (!Array.isArray(lista)) return [];
+  try { lista = JSON.parse(config.remedios || '[]'); } catch { lista = []; }
+  if (!Array.isArray(lista)) lista = [];
+  for (const [tipo, montar] of Object.entries(LEGADOS)) {
+    if (!lista.some((r) => r && r.tipo === tipo)) lista.push(montar(config));
+  }
   return lista
     .filter((r) => r && /^[a-z0-9]+$/.test(String(r.id)) && String(r.nome || '').trim())
     .map((r, i) => ({
@@ -46,7 +69,8 @@ export function lerRemedios(config = {}) {
       horaRef: horaValida(r.horaRef) ? r.horaRef : HORA_REF_PADRAO,
       lembrete: String(r.lembrete || '').trim().slice(0, 200),
       ativo: r.ativo !== false,
-      cor: /^#[0-9a-f]{6}$/i.test(String(r.cor)) ? r.cor : corPara(i)
+      cor: /^#[0-9a-f]{6}$/i.test(String(r.cor)) ? r.cor : corPara(i),
+      ...(LEGADOS[r.tipo] ? { tipo: r.tipo } : {})
     }));
 }
 
@@ -55,7 +79,7 @@ const horas = (h) => fmtDuracao(h * 60);
 
 /** Tipo de evento para um remédio cadastrado. */
 export function criarTipoRemedio(r) {
-  const id = PREFIXO + r.id;
+  const id = tipoDoRemedio(r);
 
   const situacaoPlano = (ctx) => {
     const plano = ctx.plano(id);

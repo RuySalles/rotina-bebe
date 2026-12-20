@@ -44,8 +44,8 @@ algo) dizem isso em "Você vai precisar".
 | 25 | Desempenho: planilha mais rápida | Média | ✅ |
 | 26 | Comidas novas: o que já provou e a primeira vez de cada uma | Média | ✅ |
 | 27 | Temas: 10 aparências e o Automático (um por dia) | Média | ✅ |
-| 28 | O que os registros mostram (insights na aba Resumo) | Alta | 🧪 |
-| 29 | Amoxicilina vira remédio cadastrado (sem remédio fixo no código) | Média | ⬜ |
+| 28 | O que os registros mostram (insights na aba Resumo) | Alta | ✅ |
+| 29 | Amoxicilina vira remédio cadastrado (sem remédio fixo no código) | Média | 🧪 |
 | 30 | Lembrete para conferir a dose do Tylenol quando entra um peso novo | Média | ⬜ |
 
 **Planejamento de 20/12 (depois da fase 25):** entrou a fase 26, **Comidas novas**, para a introdução alimentar.
@@ -976,7 +976,17 @@ frasco próprios em Ajustes. Remédios novos já são cadastrados em Ajustes; el
 histórico de doses (nada é regravado). Some o bloco especial dela em Ajustes e o código próprio. Uma próxima
 amoxicilina é só cadastrar.
 
-**Você vai precisar:** nada (a confirmar na implementação: se o Code.gs também tiver regra própria dela).
+**Você vai precisar:** nada. O Code.gs continua igual (não precisa republicar).
+
+**O que saiu junto:** o aviso de validade do frasco (14 dias), que só existia para ela, e o aviso do Tylenol de
+"separar 30–60 min da amoxicilina". O "não dar duas doses com 1 hora ou menos" virou o intervalo mínimo de 1h do
+remédio cadastrado. Se precisar da validade do frasco, ela pode voltar depois como opção de qualquer remédio.
+
+**Como testar:**
+- [ ] Ajustes → Remédios → **Tratamentos encerrados** → Amoxicilina, com "Horários fixos" e a dose de antes.
+- [ ] Histórico: as doses de outubro continuam lá, com o nome Amoxicilina.
+- [ ] O bloco antigo "Dose da receita / Frasco preparado em" não aparece mais.
+- [ ] (Opcional) Reativar e encerrar de novo funciona; nenhuma dose some.
 
 ---
 
@@ -1027,6 +1037,10 @@ DD/MM. Confira com a pediatra se ainda vale." Sem calcular dose nenhuma.
 - Fase 11 (feita): `config.inicio_botoes` = JSON { ordem, ocultos } ('' = padrão); `lerBotoesInicio`,
   `aplicarBotoesInicio` e `textoBotoesInicio` em `regras.js` (com testes). No `app.js`, `botoesPadrao()` dá a ordem
   padrão (grandes e faixa) e a escolha é aplicada por cima. Sem mudança no `store.js` nem no `Code.gs`.
+- Fase 29 (feita): `js/tipos/amoxicilina.js` saiu. `LEGADOS` em `js/tipos/remedio.js`: enquanto `config.remedios` não tem
+  um remédio com `tipo: 'amoxicilina'`, `lerRemedios` acrescenta um encerrado montado da config antiga; ao salvar a lista,
+  ele é gravado como os outros. `tipoDoRemedio(r)` = `r.tipo` (legado) ou `remedio_<id>`. Na lista de Ajustes, legado
+  sem doses nem plano não aparece. O `Code.gs` ficou igual (o ramo 'amoxicilina' dos lembretes continua compatível).
 - Fase 28 (feita): `js/insights.js` (puro, com testes): `noites(ctx, inicio, fim)` (sonos de 18h a 6h; hora de dormir =
   primeiro sono de 2h+; banho do mesmo dia), `sonoPorHoraDeDormir`, `banhoAteDormir`, `numerosEntre` (médias por dia),
   `semanaForaDoPadrao` (7 dias contra cada uma das 4 semanas anteriores: fora da faixa e com diferença mínima),

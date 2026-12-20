@@ -5,7 +5,7 @@ import {
   mediana, ritmoSono, preverSono, ritmoLeite, preverLeite, textoHoraDecimal,
   lerBotoesInicio, aplicarBotoesInicio, textoBotoesInicio, idadeTexto, organizarFaixa, fmtDuracaoCurta
 } from '../js/regras.js';
-import { TIPOS, montarTipos } from '../js/tipos/index.js';
+import { montarTipos } from '../js/tipos/index.js';
 import { lerRemedios } from '../js/tipos/remedio.js';
 import { descreverAjuste } from '../js/tipos/ajuste.js';
 import { lerTextoAlimentacao } from '../js/tipos/alimentacao.js';
@@ -19,6 +19,11 @@ import { alimentosDe, lerOutros, comidas, novidadesEntre, previa, explorador, ju
 import { TEMAS, temaDoDia, temaEmUso, cssDoTema, PADRAO, AUTOMATICO, escolhaValida } from '../js/temas.js';
 import { noites, sonoPorHoraDeDormir, banhoAteDormir, semanaForaDoPadrao, tendencias, insights } from '../js/insights.js';
 import { diasParaMedia, numerosDoDia, resumoPeriodo, blocosResumo, comparar, seriesRelatorio, maiorSemCoco } from '../js/resumo.js';
+
+// A antiga Amoxicilina do código é hoje um remédio cadastrado de horários fixos com o tipo antigo (fase 29).
+// Nos testes ela está ativa, para servir de exemplo de remédio com plano.
+const AMOX_ATIVA = JSON.stringify([{ id: 'amoxicilina', tipo: 'amoxicilina', nome: 'Amoxicilina', modo: 'fixo', minimoH: 1, ativo: true }]);
+const TIPOS = montarTipos({ remedios: AMOX_ATIVA }).mapa;
 
 export function igual(obtido, esperado, msg = '') {
   const a = JSON.stringify(obtido), b = JSON.stringify(esperado);
@@ -171,23 +176,14 @@ export function casos({ grupo, teste }) {
   });
 
   // ---------------------------------------------------------------------
-  grupo('Tylenol — proximidade com a amoxicilina');
-  teste('A menos de 30 min de uma dose: "Separe 30–60 min da amoxicilina"', () => {
-    const ctx = montar(base(), t('25', '18:00'), { tylenol_max_24h: '5' });
-    const avisos = tyl.avisos(ctx, t('25', '23:10'), {}, '');
-    verdade(avisos.some((a) => a.texto.startsWith('Separe 30–60 min da amoxicilina')), JSON.stringify(avisos));
-  });
-  teste('A 45 min da dose: sem aviso', () => {
-    const ctx = montar(base(), t('25', '18:00'), { tylenol_max_24h: '5' });
-    verdade(!tyl.avisos(ctx, t('25', '22:45'), {}, '').some((a) => a.texto.startsWith('Separe')));
-  });
+  grupo('Tylenol — depois de registrar');
   teste('Depois de registrar, sugere alimentar em 20–30 min', () => {
     const ctx = montar(base(), t('25', '18:00'));
     igual(tyl.aposRegistrar(ctx, t('25', '18:00')), 'Ofereça alimento entre 18:20 e 18:30.');
   });
 
   // ---------------------------------------------------------------------
-  grupo('Amoxicilina — contador e atraso');
+  grupo('Remédio de horários fixos (a antiga Amoxicilina) — contador e atraso');
   teste('Contador "1 de 14 doses" e próxima 12:30', () => {
     const ctx = montar(base(), t('25', '10:00'));
     igual(amox.status(ctx).linhas, ['1 de 14 doses', 'Próxima 12:30']);
@@ -222,36 +218,25 @@ export function casos({ grupo, teste }) {
     igual(amox.status(ctx).linhas, ['14 de 14 doses', 'Tratamento concluído']);
   });
 
-  grupo('Amoxicilina — bula');
-  teste('Dose a 1 hora ou menos da anterior pede confirmação (com ou sem plano)', () => {
-    for (const planos of [undefined, []]) {
-      const ctx = montar(base(), t('25', '03:00'), {}, planos);
-      const avisos = amox.avisos(ctx, t('25', '02:30'), {}, '');
-      verdade(avisos.some((a) => a.confirmar && a.texto.includes('1 hora ou menos') && a.texto.includes('01:30')), JSON.stringify(avisos));
-    }
+  grupo('Amoxicilina: de remédio do código a remédio cadastrado');
+  teste('Sem cadastro, aparece como cadastrado encerrado, com a dose que estava em Ajustes e o tipo antigo', () => {
+    const r = lerRemedios({ amoxicilina_dose_ml: '2.5' }).find((x) => x.tipo === 'amoxicilina');
+    igual([r.id, r.nome, r.dose, r.modo, r.ativo, r.minimoH], ['amoxicilina', 'Amoxicilina', '2,5 mL', 'fixo', false, 1]);
+    const { mapa, visiveis } = montarTipos({ amoxicilina_dose_ml: '2.5' });
+    igual(mapa.amoxicilina.padroes(), { dose: '2,5 mL' });
+    verdade(!visiveis.some((tp) => tp.id === 'amoxicilina'), 'encerrada não tem botão');
   });
-  teste('Mais de 1 hora depois: sem o aviso de 1 hora', () => {
+  teste('Já salva na lista: não duplica', () => {
+    igual(lerRemedios({ remedios: AMOX_ATIVA }).filter((x) => x.tipo === 'amoxicilina').length, 1);
+  });
+  teste('As doses antigas continuam dela', () => {
+    const ctx = montar(base(), t('25', '10:00'));
+    igual(ctx.doTipo('amoxicilina').length, 1);
+  });
+  teste('Dose a menos de 1 hora da anterior pede confirmação', () => {
     const ctx = montar(base(), t('25', '03:00'), {}, []);
+    verdade(amox.avisos(ctx, t('25', '02:20'), {}, '').some((a) => a.confirmar && a.texto.includes('01:30')));
     igual(amox.avisos(ctx, t('25', '02:31'), {}, ''), []);
-  });
-  teste('Ao editar, a própria dose não conta para o aviso de 1 hora', () => {
-    const linhas = base();
-    const ctx = montar(linhas, t('25', '03:00'), {}, []);
-    igual(amox.avisos(ctx, t('25', '01:45'), {}, linhas[0].id), []);
-  });
-  teste('Dose da receita em Ajustes já vem preenchida', () => {
-    igual(TIPOS.amoxicilina.padroes(montar([], t('25', '13:00'), { amoxicilina_dose_ml: '2.5' })), { dose: '2,5 mL' });
-    igual(TIPOS.amoxicilina.resumo({ dose: '2,5 mL' }).texto, '2,5 mL');
-  });
-  teste('Frasco preparado: vale 14 dias', () => {
-    const ctx = montar(base(), t('25', '10:00'), { amoxicilina_frasco_preparado: '2026-10-25' });
-    igual(amox.status(ctx).linhas, ['1 de 14 doses', 'Próxima 12:30', 'Frasco vale até 08/11']);
-  });
-  teste('Frasco vencido: destaque no botão e confirmação ao registrar', () => {
-    const ctx = montar(base(), t('25', '10:00'), { amoxicilina_frasco_preparado: '2026-10-10' });
-    const st = amox.status(ctx);
-    igual([st.linhas[2], st.aviso], ['Frasco vencido em 24/10', true]);
-    verdade(amox.avisos(ctx, t('25', '12:30'), {}, '').some((a) => a.confirmar && a.texto.includes('venceu em 24/10')));
   });
 
   // ---------------------------------------------------------------------
@@ -562,12 +547,13 @@ export function casos({ grupo, teste }) {
     const { visiveis, mapa } = montarTipos(remedios([VIT, { ...XAR, ativo: false }]));
     verdade(visiveis.some((tp) => tp.id === 'remedio_vit'));
     verdade(!visiveis.some((tp) => tp.id === 'remedio_xar') && mapa.remedio_xar, 'encerrado fora da tela, mas no mapa');
-    verdade(visiveis.some((tp) => tp.id === 'amoxicilina') && visiveis.some((tp) => tp.id === 'tylenol'));
+    verdade(visiveis.some((tp) => tp.id === 'tylenol'));
   });
-  teste('Config inválida ou vazia não quebra (sem remédios)', () => {
-    igual(lerRemedios({ remedios: 'isso não é json' }), []);
-    igual(lerRemedios({}), []);
-    igual(lerRemedios(remedios([{ id: 'X Y', nome: 'id inválido' }, { id: 'ok', nome: '' }])), []);
+  teste('Config inválida ou vazia não quebra (só a Amoxicilina antiga, encerrada)', () => {
+    const ids = (c) => lerRemedios(c).map((x) => x.id);
+    igual(ids({ remedios: 'isso não é json' }), ['amoxicilina']);
+    igual(ids({}), ['amoxicilina']);
+    igual(ids(remedios([{ id: 'X Y', nome: 'id inválido' }, { id: 'ok', nome: '' }])), ['amoxicilina']);
   });
   teste('"A cada X horas": próxima = última + X e atraso depois de 30 min', () => {
     const cfg = remedios([VIT]);
@@ -662,17 +648,6 @@ export function casos({ grupo, teste }) {
   teste('Só alimentação, sono, fralda e banho são botões grandes', () => {
     const { visiveis } = montarTipos(remedios([VIT]));
     igual(visiveis.filter((tp) => tp.rotina).map((tp) => tp.id), ['alimentacao', 'sono', 'fralda', 'banho']);
-  });
-  teste('Amoxicilina sai da tela inicial 12h depois da última dose do plano (e sem plano)', () => {
-    const plano = planoLinha(PLANO_AMOX);
-    const durante = criarContexto({ eventos: [], planos: resolverPlanos([plano]), config: {}, agora: t('30', '12:00'), tipos: TIPOS });
-    verdade(TIPOS.amoxicilina.naInicio(durante), 'durante o tratamento');
-    const logoDepois = criarContexto({ eventos: [], planos: resolverPlanos([plano]), config: {}, agora: t('31', '20:00'), tipos: TIPOS });
-    verdade(TIPOS.amoxicilina.naInicio(logoDepois), 'ainda mostra "Tratamento concluído" por algumas horas');
-    const depois = criarContexto({ eventos: [], planos: resolverPlanos([plano]), config: {}, agora: Date.parse('2026-11-02T08:00:00-03:00'), tipos: TIPOS });
-    verdade(!TIPOS.amoxicilina.naInicio(depois), 'acabou há mais de 12h');
-    const semPlano = criarContexto({ eventos: [], planos: {}, config: {}, agora: t('30', '12:00'), tipos: TIPOS });
-    verdade(!TIPOS.amoxicilina.naInicio(semPlano), 'sem plano');
   });
   teste('Remédio de horários fixos sai depois do plano; sem plano continua (para lembrar de preencher)', () => {
     const cfg = remedios([ANT]);

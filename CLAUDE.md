@@ -43,6 +43,7 @@ Publicado no GitHub Pages (`.github/workflows/pages.yml`). Backend: Google Apps 
 - `js/tipos/index.js` → registro central; `js/tipos/<id>.js` → um arquivo por tipo de evento
 - `js/tipos/remedio.js` → remédios cadastrados em Ajustes (config `remedios`, JSON); cada um vira o tipo
   `remedio_<id>` (plano na aba planos com o mesmo tipo). `montarTipos(config)` junta tipos fixos + remédios.
+  A antiga Amoxicilina do código é um remédio cadastrado que mantém o tipo `amoxicilina` (`LEGADOS`, `tipoDoRemedio`).
 - `js/tipos/ajuste.js` → tipo interno `ajuste` (histórico de Ajustes: `dados` = { chave, antes, depois }). Toda mudança
   em Ajustes passa por `registrarAjuste` no `app.js` (config, remédios e planos), porque a aba config é sobrescrita.
 - `apps-script/Code.gs` → backend; `apps-script/Seed.example.gs` → modelo do seed (o `Seed.gs` real é local)

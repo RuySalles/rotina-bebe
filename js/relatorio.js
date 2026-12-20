@@ -31,7 +31,7 @@ export function resolverPeriodo(ctx, escolha) {
 }
 
 const LIMITE_FEBRE_PADRAO = 37.8;
-const ehRemedio = (t) => !!t.remedio || ['amoxicilina', 'tylenol', 'vacina'].includes(t.id);
+const ehRemedio = (t) => !!t.remedio || ['tylenol', 'vacina'].includes(t.id);
 
 /**
  * tipos: na ordem em que devem aparecer (rotina, remédios, febre…). nDias: dias inteiros até hoje (hoje conta).

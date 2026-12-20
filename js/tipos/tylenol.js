@@ -1,4 +1,4 @@
-import { liberacao, contarEmJanela, maisProximo, casarPlano, fmtHora, fmtMl, fmtNumero } from '../regras.js';
+import { liberacao, contarEmJanela, fmtHora, fmtMl, fmtNumero } from '../regras.js';
 
 const INTERVALO_H = 6;
 const MIN = 60 * 1000;
@@ -32,14 +32,6 @@ function unidadeDaDose(texto) {
 /** Doses de Tylenol nas 24h que terminam em "ate" (sem contar o registro em edição). */
 function dosesEm24h(ctx, ate, ignorarId = '') {
   return contarEmJanela(ctx.doTipo('tylenol').filter((e) => e.id !== ignorarId), ate, 24);
-}
-
-/** Horários de amoxicilina relevantes: plano + doses registradas. */
-function temposAmoxicilina(ctx) {
-  const plano = ctx.plano('amoxicilina');
-  const registradas = ctx.doTipo('amoxicilina').map((e) => e.t);
-  const pendentes = plano ? casarPlano(plano.horarios, ctx.doTipo('amoxicilina')).filter((d) => !d.evento).map((d) => d.t) : [];
-  return [...registradas, ...pendentes];
 }
 
 export default {
@@ -117,10 +109,6 @@ export default {
         if (n >= max) {
           avisos.push({ texto: `Limite atingido: já foram ${n} de ${max} doses nas últimas 24h.`, confirmar: true });
         }
-      }
-      const amox = maisProximo(horario, temposAmoxicilina(ctx), 30);
-      if (amox !== null) {
-        avisos.push({ texto: `Separe 30–60 min da amoxicilina (dose às ${fmtHora(amox)}).` });
       }
       return avisos;
     },

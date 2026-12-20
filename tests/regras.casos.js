@@ -13,7 +13,7 @@ import { montarRelatorio, graficoTemperatura, diaCurto, padraoDoses, textoPadrao
 import { paginar, alturaPedaco } from '../js/imagem-relatorio.js';
 import { papel, porcentagens, montarPlacar } from '../js/familia.js';
 import { diaCompleto, metaSemana, conquistasPorPessoa, medalhasNovas, mesesHoje, textoMeses, diaDoMes, linhaDoTempo, retrospectiva, mesAnterior } from '../js/conquistas.js';
-import { fmtPeso, fmtCm, textoDiferencas, serie } from '../js/tipos/medidas.js';
+import { fmtPeso, fmtCm, textoDiferencas, serie, lembreteTylenol } from '../js/tipos/medidas.js';
 import { pendentes, avisosVacina, nomePendente } from '../js/tipos/vacina.js';
 import { alimentosDe, lerOutros, comidas, novidadesEntre, previa, explorador, juntar } from '../js/comidas.js';
 import { TEMAS, temaDoDia, temaEmUso, cssDoTema, PADRAO, AUTOMATICO, escolhaValida } from '../js/temas.js';
@@ -1304,6 +1304,29 @@ export function casos({ grupo, teste }) {
         ['Leite', '~180 mL por dia', '~180 mL por dia', false]
       ]);
       verdade(insights(ctxI(ls, 56)).some((x) => x.id === 'tendencias'));
+    });
+  }
+
+  grupo('Lembrete da dose do Tylenol com peso novo');
+  {
+    const med = TIPOS.medidas.regras;
+    const ajusteDose = (dia, chave, depois) => linha('ajuste', T(dia, '10:00'), { chave: `config:${chave}`, antes: '', depois });
+    teste('Peso novo: mostra a dose em uso e quando ela foi definida (sem calcular nada)', () => {
+      const ctx = montar([ajusteDose('20', 'tylenol_dose_ml', '1.2')], t('25', '12:00'), { tylenol_dose_ml: '1.2' }, []);
+      const a = med.avisos(ctx, t('25', '12:00'), { peso: 7.3 }, '').find((x) => x.info);
+      igual(a.texto, 'A dose do Tylenol em Ajustes (1,2 mL) foi definida em 20/10. Com o peso novo, confira com a pediatra se ainda vale.');
+    });
+    teste('Gotas: usa a dose em gotas e a mudança dela', () => {
+      const ctx = montar([ajusteDose('18', 'tylenol_dose_gotas', '7'), ajusteDose('22', 'tylenol_dose_ml', '1.5')], t('25', '12:00'),
+        { tylenol_apresentacao: 'gotas', tylenol_dose_gotas: '7' }, []);
+      verdade(lembreteTylenol(ctx).includes('(7 gotas) foi definida em 18/10'), lembreteTylenol(ctx));
+    });
+    teste('Sem data no histórico: lembra sem data; sem dose, sem peso ou editando: nada', () => {
+      const ctx = montar([], t('25', '12:00'), { tylenol_dose_ml: '1.2' }, []);
+      igual(lembreteTylenol(ctx), 'Com o peso novo, confira com a pediatra se a dose do Tylenol em Ajustes (1,2 mL) ainda vale.');
+      igual(lembreteTylenol(montar([], t('25', '12:00'), {}, [])), '');
+      verdade(!med.avisos(ctx, t('25', '12:00'), { altura: 70 }, '').some((x) => x.info), 'sem peso');
+      verdade(!med.avisos(ctx, t('25', '12:00'), { peso: 7.3 }, 'ev-x').some((x) => x.info), 'editando');
     });
   }
 }

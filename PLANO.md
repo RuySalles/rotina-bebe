@@ -45,8 +45,8 @@ algo) dizem isso em "Você vai precisar".
 | 26 | Comidas novas: o que já provou e a primeira vez de cada uma | Média | ✅ |
 | 27 | Temas: 10 aparências e o Automático (um por dia) | Média | ✅ |
 | 28 | O que os registros mostram (insights na aba Resumo) | Alta | ✅ |
-| 29 | Amoxicilina vira remédio cadastrado (sem remédio fixo no código) | Média | 🧪 |
-| 30 | Lembrete para conferir a dose do Tylenol quando entra um peso novo | Média | ⬜ |
+| 29 | Amoxicilina vira remédio cadastrado (sem remédio fixo no código) | Média | ✅ |
+| 30 | Lembrete para conferir a dose do Tylenol quando entra um peso novo | Média | 🧪 |
 
 **Planejamento de 20/12 (depois da fase 25):** entrou a fase 26, **Comidas novas**, para a introdução alimentar.
 Sem mudança no `Code.gs` nem na planilha.
@@ -995,9 +995,16 @@ remédio cadastrado. Se precisar da validade do frasco, ela pode voltar depois c
 **Por quê:** a dose do Tylenol em Ajustes costuma mudar com o peso, e o app não lembra disso.
 
 **O que muda:** ao registrar uma medida com peso novo, o app mostra: "A dose do Tylenol em Ajustes foi definida em
-DD/MM. Confira com a pediatra se ainda vale." Sem calcular dose nenhuma.
+DD/MM. Confira com a pediatra se ainda vale." Sem calcular dose nenhuma. A data é a da última mudança da dose
+do remédio em uso (mL ou gotas) no histórico de Ajustes; sem essa data, o lembrete aparece sem ela. É só um lembrete
+(não pede confirmação) e não aparece ao corrigir uma medida antiga.
 
 **Você vai precisar:** nada.
+
+**Como testar:**
+- [ ] Medidas → digite um peso: aparece o lembrete com a dose do Tylenol e a data em que ela foi definida.
+- [ ] Só altura ou cabeça: sem lembrete.
+- [ ] Registrar continua funcionando normalmente (o lembrete não trava).
 
 ---
 
@@ -1037,6 +1044,8 @@ DD/MM. Confira com a pediatra se ainda vale." Sem calcular dose nenhuma.
 - Fase 11 (feita): `config.inicio_botoes` = JSON { ordem, ocultos } ('' = padrão); `lerBotoesInicio`,
   `aplicarBotoesInicio` e `textoBotoesInicio` em `regras.js` (com testes). No `app.js`, `botoesPadrao()` dá a ordem
   padrão (grandes e faixa) e a escolha é aplicada por cima. Sem mudança no `store.js` nem no `Code.gs`.
+- Fase 30 (feita): `lembreteTylenol(ctx)` em `js/tipos/medidas.js` (usa `apresentacao` do `tylenol.js` e o último `ajuste`
+  com `config:tylenol_dose_ml` ou `config:tylenol_dose_gotas`); aviso `info` nos `avisos` das medidas, só com peso e sem edição.
 - Fase 29 (feita): `js/tipos/amoxicilina.js` saiu. `LEGADOS` em `js/tipos/remedio.js`: enquanto `config.remedios` não tem
   um remédio com `tipo: 'amoxicilina'`, `lerRemedios` acrescenta um encerrado montado da config antiga; ao salvar a lista,
   ele é gravado como os outros. `tipoDoRemedio(r)` = `r.tipo` (legado) ou `remedio_<id>`. Na lista de Ajustes, legado

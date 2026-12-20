@@ -2,7 +2,8 @@
 // Mostra a diferença desde a medida anterior ("+250 g em 12 dias"), mas nunca compara com curvas de crescimento:
 // isso fica com o pediatra.
 
-import { numero, fmtData, chaveDia } from '../regras.js';
+import { numero, fmtData, fmtMl, chaveDia } from '../regras.js';
+import { apresentacao } from './tylenol.js';
 
 const DIA = 24 * 60 * 60 * 1000;
 
@@ -70,6 +71,22 @@ export function textoDiferencas(ctx, evento) {
     `${textos.join(', ')} ${dias === 0 ? 'no mesmo dia' : `em ${dias} ${dias === 1 ? 'dia' : 'dias'}`}`).join(' · ');
 }
 
+/**
+ * Fase 30: com um peso novo, lembra de conferir a dose do Tylenol (que costuma mudar com o peso). Nunca calcula dose.
+ * A data vem do histórico de Ajustes (última mudança da dose do remédio em uso); sem dose preenchida, nada.
+ */
+export function lembreteTylenol(ctx) {
+  const gotas = apresentacao(ctx) === 'gotas';
+  const chave = gotas ? 'tylenol_dose_gotas' : 'tylenol_dose_ml';
+  const n = ctx.numeroConfig(chave);
+  if (!n) return '';
+  const dose = gotas ? `${n} ${n === 1 ? 'gota' : 'gotas'}` : fmtMl(n);
+  const mudanca = ctx.doTipo('ajuste').filter((e) => e.dados.chave === `config:${chave}` && e.t <= ctx.agora).at(-1);
+  return mudanca
+    ? `A dose do Tylenol em Ajustes (${dose}) foi definida em ${fmtData(mudanca.t)}. Com o peso novo, confira com a pediatra se ainda vale.`
+    : `Com o peso novo, confira com a pediatra se a dose do Tylenol em Ajustes (${dose}) ainda vale.`;
+}
+
 export default {
   id: 'medidas',
   rotulo: 'Medidas',
@@ -116,10 +133,14 @@ export default {
       return { linhas: [curto, dif ? `${dif} · ${quando}` : `Medidas ${quando}`] };
     },
 
-    avisos(ctx, horario, dados) {
+    avisos(ctx, horario, dados, editandoId) {
       const avisos = [];
       const peso = valor(dados, 'peso');
       if (peso !== null && peso >= 400) avisos.push({ texto: 'O peso parece estar em gramas. Digite em kg, ex. 7,35.', confirmar: true });
+      if (peso !== null && peso < 400 && !editandoId) {
+        const lembrete = lembreteTylenol(ctx);
+        if (lembrete) avisos.push({ texto: lembrete, info: true });
+      }
       if (MEDIDAS.every((m) => valor(dados, m.id) === null)) {
         avisos.push({ texto: 'Nenhuma medida preenchida. Preencha o peso, a altura ou a cabeça.', confirmar: true });
       }

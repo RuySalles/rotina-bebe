@@ -1054,6 +1054,10 @@ do remédio em uso (mL ou gotas) no histórico de Ajustes; sem essa data, o lemb
   primeiro sono de 2h+; banho do mesmo dia), `sonoPorHoraDeDormir`, `banhoAteDormir`, `numerosEntre` (médias por dia),
   `semanaForaDoPadrao` (7 dias contra cada uma das 4 semanas anteriores: fora da faixa e com diferença mínima),
   `tendencias` (28 contra 28 dias) e `insights(ctx)` (cache por contexto). `cartaoInsights()` no `app.js`.
+- Temas (20/12): as pranchas locais foram apagadas depois de conferir que os 10 temas do `js/temas.js` são iguais a elas
+  (cores, letra do título, peso e cantos). Só ficou de fora um detalhe da prancha do Mostarda: no claro, a borda e o
+  rótulo do card PRÓXIMO em mostarda (#c48d10), separados da cor principal (verde-oliva). Se quiser, vira uma 8ª cor
+  opcional "destaque" no tema.
 - Fase 27 (feita): `js/temas.js`: `TEMAS` (cores claro/escuro na ordem de `CORES`, fonte e peso do título, raio em px),
   `temaDoDia` (dias desde 1970 mod 10), `cssDoTema` (só `@media screen`, variáveis do `:root`; o padrão = ''),
   `aplicarTema`/`escolherTema` (`<style id="tema">`, `meta theme-color`, localStorage `rb_tema` e `rb_tema_css`).

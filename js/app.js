@@ -13,6 +13,7 @@ const imagemRelatorio = () => import('./imagem-relatorio.js');
 const imagemDaFamilia = () => import('./imagem-familia.js');
 import { metaSemana, conquistasPorPessoa, medalhasNovas, CONQUISTAS, mesesHoje, textoMeses, linhaDoTempo, retrospectiva, mesAnterior, quandoMarco } from './conquistas.js';
 import { graficoEvolucao } from './grafico.js';
+import { insights } from './insights.js';
 import { TEMAS, AUTOMATICO, lerEscolha, aplicarTema, escolherTema, temaEmUso, amostra } from './temas.js';
 import { comidas, textoCartao as textoCartaoComidas, explorador, textoExplorador } from './comidas.js';
 import {
@@ -824,6 +825,7 @@ function vistaResumo() {
   return `
     <div class="resumo-aba">
       ${cartaoRitmo() || '<p class="ajuda">O "Ritmo dele" aparece depois de alguns dias de registros de sono e de leite.</p>'}
+      ${cartaoInsights()}
       ${botaoRelatorio()}
       ${botaoFamilia()}
       <button class="cartao rel-abrir" data-acao="vista" data-vista="marcos" style="--cor:#D4A72C">
@@ -881,6 +883,28 @@ function vistaComidas() {
         <p class="ajuda">Os alimentos vêm do que foi escrito em "O que comeu" (fruta e refeição). Se algum não aparecer, edite o registro e escreva em "Outros alimentos".</p>`
         : '<p class="vazio vazio--grande">Ao registrar fruta ou refeição, escreva em "O que comeu" (ex. 2 cubos de feijão e abóbora).</p>'}
     </div>`;
+}
+
+/** Fase 28: o que os registros mostram (calculado na hora; cada item só aparece com dados suficientes). */
+function cartaoInsights() {
+  const lista = insights(ctx);
+  if (!lista.length) return '';
+  const item = (i) => `
+    <li class="insight ${i.alerta ? 'insight--alerta' : ''}">
+      <span class="insight-emoji" aria-hidden="true">${i.emoji}</span>
+      <div>
+        <p class="insight-titulo">${esc(i.titulo)}</p>
+        ${i.texto ? `<p>${esc(i.texto)}</p>` : ''}
+        ${i.linhas ? `<dl class="ritmo-lista">${i.linhas.map((l) => `<div><dt>${esc(l.rotulo)}</dt><dd>${esc(l.valor)}${l.muda ? ` <span class="ritmo-antes">(antes ${esc(l.antes)})</span>` : ''}</dd></div>`).join('')}</dl>` : ''}
+        ${i.base ? `<p class="insight-base">${esc(i.base)}</p>` : ''}
+      </div>
+    </li>`;
+  return `
+    <section class="cartao insights">
+      <h3>O que os registros mostram</h3>
+      <ul>${lista.map(item).join('')}</ul>
+      <p class="ajuda">Padrões calculados dos registros, não conclusões. Não é orientação médica.</p>
+    </section>`;
 }
 
 /** Linha de baixo do cartão Marcos: o último marco ou como começar. */

@@ -32,6 +32,8 @@ Publicado no GitHub Pages (`.github/workflows/pages.yml`). Backend: Google Apps 
   Comidas no Resumo, novidades no Sintoma e no relatório, medalha Explorador (do bebê). Só leitura dos registros
 - `js/temas.js` → 10 temas (claro/escuro) e o Automático (um por dia); escolha por celular (localStorage), em
   Ajustes → Aparência; sem escolha guardada = Automático (abrir o app nunca grava a escolha). Tema = só variáveis do `:root`; as cores dos tipos não mudam. Para criar um, acrescente em `TEMAS`
+- `js/insights.js` → "O que os registros mostram" (aba Resumo): padrões calculados na hora (hora de dormir x noite,
+  banho até dormir, semana fora do costume, comida e leite); nada fixo, cada item só com dados suficientes
 - `js/grafico.js` → gráfico de evolução (SVG) para tipos com `evolucao(ctx)`, ex. `js/tipos/medidas.js` (peso em kg,
   altura e cabeça em cm; diferença desde a anterior; nunca comparar com curvas de crescimento)
 - `js/tipos/vacina.js` (próxima dose, aviso e lembrete), `js/tipos/consulta.js` (agendavel: marcada à frente) e

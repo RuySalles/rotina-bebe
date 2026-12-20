@@ -17,6 +17,7 @@ import { fmtPeso, fmtCm, textoDiferencas, serie } from '../js/tipos/medidas.js';
 import { pendentes, avisosVacina, nomePendente } from '../js/tipos/vacina.js';
 import { alimentosDe, lerOutros, comidas, novidadesEntre, previa, explorador, juntar } from '../js/comidas.js';
 import { TEMAS, temaDoDia, temaEmUso, cssDoTema, PADRAO, AUTOMATICO, escolhaValida } from '../js/temas.js';
+import { noites, sonoPorHoraDeDormir, banhoAteDormir, semanaForaDoPadrao, tendencias, insights } from '../js/insights.js';
 import { diasParaMedia, numerosDoDia, resumoPeriodo, blocosResumo, comparar, seriesRelatorio, maiorSemCoco } from '../js/resumo.js';
 
 export function igual(obtido, esperado, msg = '') {
@@ -1273,4 +1274,61 @@ export function casos({ grupo, teste }) {
     verdade(css.includes('(prefers-color-scheme:dark){:root{--fundo:#0b0b0b;'), css);
     verdade(css.includes('--primaria-texto:#0b0b0b') && css.includes('--titulo-peso:700') && css.includes('--raio:0.5rem'), css);
   });
+
+  grupo('O que os registros mostram');
+  {
+    const BASE = Date.parse('2026-09-01T00:00:00-03:00');
+    const em = (d, h, m = 0) => isoSP(BASE + d * 86400000 + (h * 60 + m) * 60000);
+    const DIA0 = '2026-09-01';
+    const ctxI = (linhasI, dAgora, h = 12) => criarContexto({ eventos: resolverEventos(linhasI, TIPOS), planos: {}, config: {}, agora: Date.parse(em(dAgora, h)), tipos: TIPOS });
+    const sono = (d, h, m, durMin) => linha('sono', em(d, h, m), { fim: isoSP(Date.parse(em(d, h, m)) + durMin * 60000) });
+
+    teste('Noites: hora de dormir pelo primeiro sono de 2h ou mais; banho do mesmo dia', () => {
+      const ls = [sono(0, 18, 30, 40), sono(0, 21, 0, 300), sono(1, 2, 30, 240), linha('banho', em(0, 17, 0)), sono(1, 20, 45, 600)];
+      const ns = noites(ctxI(ls, 3), DIA0, '2026-09-03');
+      igual(ns.map((n) => [n.dia, n.dorme, n.maior, n.despertares, n.banhoAteDormir]),
+        [['2026-09-01', 21, 300, 1, 240], ['2026-09-02', 20.75, 600, 0, null]]);
+    });
+    teste('Hora de dormir: a faixa de uma hora em que as noites renderam mais', () => {
+      const ls = [];
+      for (let d = 0; d < 10; d++) ls.push(sono(d, 21, 0, 540));
+      for (let d = 10; d < 20; d++) ls.push(sono(d, 22, 45, 300));
+      const r = sonoPorHoraDeDormir(noites(ctxI(ls, 21), DIA0, '2026-09-20'));
+      igual([r.de, r.ate, r.maior, r.resto, r.noites, r.total], [20.5, 21.5, 540, 300, 10, 20]);
+      igual(sonoPorHoraDeDormir(noites(ctxI(ls.slice(0, 10), 21), DIA0, '2026-09-20')), null, 'poucas noites: nada');
+    });
+    teste('Do banho até dormir: mediana com pelo menos 7 noites', () => {
+      const ls = [];
+      for (let d = 0; d < 8; d++) ls.push(linha('banho', em(d, 17, 0)), sono(d, 20, 30, 540));
+      const r = banhoAteDormir(noites(ctxI(ls, 9), DIA0, '2026-09-08'));
+      igual([r.minutos, r.banho, r.dorme, r.noites], [210, 17, 20.5, 8]);
+    });
+    teste('Semana fora do padrão: só o que saiu da faixa das 4 semanas e com diferença que importa', () => {
+      const ls = [];
+      for (let d = 0; d < 35; d++) {
+        const n = d >= 28 ? 9 : 6;
+        for (let k = 0; k < n; k++) ls.push(linha('fralda', em(d, 8 + k), { conteudo: 'Xixi' }));
+      }
+      const r = semanaForaDoPadrao(ctxI(ls, 35));
+      igual(r.mudancas.map((m) => m.id), ['fraldas']);
+      igual(r.semanas, 4);
+      const igualSempre = ls.filter((l) => Date.parse(l.horario) < Date.parse(em(28, 0)));
+      for (let d = 28; d < 35; d++) for (let k = 0; k < 6; k++) igualSempre.push(linha('fralda', em(d, 8 + k), { conteudo: 'Xixi' }));
+      igual(semanaForaDoPadrao(ctxI(igualSempre, 35)).mudancas, []);
+    });
+    teste('Comida e leite: 28 dias contra os 28 anteriores', () => {
+      const ls = [];
+      for (let d = 0; d < 56; d++) {
+        ls.push(linha('alimentacao', em(d, 12), { itens: ['refeicao'], quantidade: '' }, { schema_version: '2' }));
+        if (d >= 28) ls.push(linha('alimentacao', em(d, 18), { itens: ['refeicao'], quantidade: '' }, { schema_version: '2' }));
+        ls.push(linha('alimentacao', em(d, 9), { itens: ['leite'], ml: 180 }, { schema_version: '2' }));
+      }
+      const r = tendencias(ctxI(ls, 56));
+      igual(r.linhas.map((l) => [l.rotulo, l.valor, l.antes, l.muda]), [
+        ['Refeições', '2,0 por dia', '1,0 por dia', true],
+        ['Leite', '~180 mL por dia', '~180 mL por dia', false]
+      ]);
+      verdade(insights(ctxI(ls, 56)).some((x) => x.id === 'tendencias'));
+    });
+  }
 }

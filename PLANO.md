@@ -44,6 +44,9 @@ algo) dizem isso em "Você vai precisar".
 | 25 | Desempenho: planilha mais rápida | Média | ✅ |
 | 26 | Comidas novas: o que já provou e a primeira vez de cada uma | Média | ✅ |
 | 27 | Temas: 10 aparências e o Automático (um por dia) | Média | ✅ |
+| 28 | O que os registros mostram (insights na aba Resumo) | Alta | 🧪 |
+| 29 | Amoxicilina vira remédio cadastrado (sem remédio fixo no código) | Média | ⬜ |
+| 30 | Lembrete para conferir a dose do Tylenol quando entra um peso novo | Média | ⬜ |
 
 **Planejamento de 20/12 (depois da fase 25):** entrou a fase 26, **Comidas novas**, para a introdução alimentar.
 Sem mudança no `Code.gs` nem na planilha.
@@ -941,6 +944,53 @@ se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimen
 
 ---
 
+## Fase 28 — O que os registros mostram · prioridade alta
+
+**Por quê:** olhar os registros juntos mostra padrões úteis (hora de dormir x noite, banho até o sono, semana fora
+do costume, comida e leite). Eles devem estar no app e se atualizar sozinhos, sem nenhum número fixo no código.
+
+**O que muda:** na aba Resumo, logo abaixo do Ritmo, o cartão **O que os registros mostram**, calculado na hora:
+- 🌙 **Hora de dormir e a noite** (últimas 8 semanas): em qual faixa de uma hora ele foi dormir nas noites que
+  renderam mais, comparada com as outras noites. Só aparece com 14+ noites e diferença de 1h ou mais.
+- 🛁 **Do banho até dormir:** quanto tempo costuma passar (7+ noites com banho).
+- 📅 **Últimos 7 dias:** se sono, hora de dormir, leite ou fraldas saíram da faixa das 4 semanas anteriores, diz o
+  quê; senão, "dentro do costume".
+- 🍽️ **Comida e leite** (28 dias contra os 28 anteriores): refeições, frutas, leite e mamadeiras de madrugada.
+Cada item diz em quantas noites/semanas se baseia. São padrões, não conclusões; nada de curva de crescimento.
+
+**Você vai precisar:** nada.
+
+**Como testar:**
+- [ ] Resumo → cartão **O que os registros mostram** com os 4 itens.
+- [ ] Os números batem com o que vocês sentem no dia a dia.
+- [ ] Amanhã, o "Últimos 7 dias" já considera o dia de hoje.
+
+---
+
+## Fase 29 — Amoxicilina vira remédio cadastrado · prioridade média
+
+**Por quê:** a Amoxicilina é o único remédio escrito direto no código (receita de outubro, encerrada), com dose e
+frasco próprios em Ajustes. Remédios novos já são cadastrados em Ajustes; ela deve ser um deles.
+
+**O que muda:** ela passa a aparecer em Ajustes → Remédios como um remédio cadastrado **encerrado**, com o mesmo
+histórico de doses (nada é regravado). Some o bloco especial dela em Ajustes e o código próprio. Uma próxima
+amoxicilina é só cadastrar.
+
+**Você vai precisar:** nada (a confirmar na implementação: se o Code.gs também tiver regra própria dela).
+
+---
+
+## Fase 30 — Lembrete da dose do Tylenol · prioridade média
+
+**Por quê:** a dose do Tylenol em Ajustes costuma mudar com o peso, e o app não lembra disso.
+
+**O que muda:** ao registrar uma medida com peso novo, o app mostra: "A dose do Tylenol em Ajustes foi definida em
+DD/MM. Confira com a pediatra se ainda vale." Sem calcular dose nenhuma.
+
+**Você vai precisar:** nada.
+
+---
+
 ## Notas técnicas (para quem for implementar)
 
 - Fase 1: guardar o id do último registro feito no aparelho e usar `store.apagarEvento(id)`; no despertar do sono,
@@ -977,6 +1027,10 @@ se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimen
 - Fase 11 (feita): `config.inicio_botoes` = JSON { ordem, ocultos } ('' = padrão); `lerBotoesInicio`,
   `aplicarBotoesInicio` e `textoBotoesInicio` em `regras.js` (com testes). No `app.js`, `botoesPadrao()` dá a ordem
   padrão (grandes e faixa) e a escolha é aplicada por cima. Sem mudança no `store.js` nem no `Code.gs`.
+- Fase 28 (feita): `js/insights.js` (puro, com testes): `noites(ctx, inicio, fim)` (sonos de 18h a 6h; hora de dormir =
+  primeiro sono de 2h+; banho do mesmo dia), `sonoPorHoraDeDormir`, `banhoAteDormir`, `numerosEntre` (médias por dia),
+  `semanaForaDoPadrao` (7 dias contra cada uma das 4 semanas anteriores: fora da faixa e com diferença mínima),
+  `tendencias` (28 contra 28 dias) e `insights(ctx)` (cache por contexto). `cartaoInsights()` no `app.js`.
 - Fase 27 (feita): `js/temas.js`: `TEMAS` (cores claro/escuro na ordem de `CORES`, fonte e peso do título, raio em px),
   `temaDoDia` (dias desde 1970 mod 10), `cssDoTema` (só `@media screen`, variáveis do `:root`; o padrão = ''),
   `aplicarTema`/`escolherTema` (`<style id="tema">`, `meta theme-color`, localStorage `rb_tema` e `rb_tema_css`).

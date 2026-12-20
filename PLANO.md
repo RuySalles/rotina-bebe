@@ -884,7 +884,7 @@ antigo até ser aberto de novo, e Ajustes mostra o código do erro e qual pedido
 
 **Por quê:** na introdução alimentar a pergunta é "ele já provou ovo?", "quando foi a primeira vez do morango?" e,
 se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimento é digitado junto com a porção
-("dois cubos de feijão, um de inhame…"), e o app não sabe separar um do outro.
+("ex. dois cubos de feijão e um de batata"), e o app não sabe separar um do outro.
 
 **O que muda:**
 - Na Alimentação com **fruta** ou **refeição**, continua-se escrevendo em **O que comeu** como hoje: o app reconhece
@@ -892,7 +892,7 @@ se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimen
   reconhecido, há o campo opcional **Outros alimentos** (separados por vírgula); dali em diante ele também passa a
   ser reconhecido no texto. O primeiro registro de um alimento ganha "1ª vez: …" no Histórico.
 - **A lista já nasce pronta:** o app lê o texto dos registros antigos de fruta e refeição (desde outubro) e reconhece
-  os alimentos que já aparecem lá (feijão, inhame, abóbora, ovo…), com a data verdadeira da primeira vez. Isso é só
+  os alimentos que já aparecem lá (ex. feijão, batata, banana), com a data verdadeira da primeira vez. Isso é só
   leitura: nada é regravado na planilha. Um alimento que ele não reconhecer pode ser acrescentado no registro antigo,
   pela edição de sempre. O que aparece na **primeira semana** de registros de alimentação conta como "desde o começo
   dos registros" (ele já comia antes de vocês usarem o app), sem a etiqueta 1ª vez.

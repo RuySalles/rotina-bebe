@@ -94,7 +94,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; }
 .topo-nome {
   font-family: var(--fonte-titulo);
   font-size: 1.875rem;
-  font-weight: 600;
+  font-weight: var(--titulo-peso, 600);
   letter-spacing: -0.01em;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -696,6 +696,7 @@ input:focus, textarea:focus { border-color: var(--cor); background: var(--superf
 }
 .aviso svg { font-size: 1.125rem; margin-top: 1px; }
 .aviso--forte { background: var(--alerta-fundo); color: var(--alerta); }
+.aviso--info { background: color-mix(in srgb, var(--cor, var(--texto-3)) 12%, transparent); color: var(--texto); font-weight: 500; }
 
 .confirmar {
   display: flex;
@@ -1118,7 +1119,7 @@ input:focus, textarea:focus { border-color: var(--cor); background: var(--superf
 .relatorio > .chips { margin-top: 0; margin-bottom: 0; }
 .rel-cabeca { padding: 0.25rem 0.25rem 0; }
 .rel-sobre { margin: 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-2); }
-.rel-titulo { margin: 0.125rem 0; font-family: var(--fonte-titulo); font-size: 1.625rem; line-height: 1.2; }
+.rel-titulo { margin: 0.125rem 0; font-family: var(--fonte-titulo); font-weight: var(--titulo-peso, 600); font-size: 1.625rem; line-height: 1.2; }
 .rel-periodo { margin: 0; color: var(--texto-2); font-size: 0.875rem; }
 .rel-secao { padding: 1rem; min-width: 0; }
 .rel-secao-titulo { margin: 0 0 0.625rem; font-size: 1rem; font-weight: 650; }
@@ -1211,6 +1212,25 @@ input:focus, textarea:focus { border-color: var(--cor); background: var(--superf
 .festa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; width: 100%; margin-bottom: var(--espaco); padding: 0.75rem 1rem;
   border-radius: var(--raio-p); background: color-mix(in srgb, #D4A72C 18%, var(--superficie)); color: var(--texto); text-align: left; font-size: 1rem; }
 .festa span { font-size: 0.8125rem; color: var(--texto-2); }
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
+.tema-opcao { display: flex; align-items: center; gap: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--raio-p);
+  background: var(--superficie-2); text-align: left; border: 2px solid transparent; }
+.tema-opcao--ativo { border-color: var(--primaria); background: var(--superficie); }
+.tema-opcao:first-child { grid-column: 1 / -1; }
+.tema-amostra { display: grid; grid-template-columns: 1fr 1fr; width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; overflow: hidden;
+  border: 1px solid var(--linha); flex: none; }
+.tema-amostra i { display: block; }
+.tema-nome { display: grid; font-weight: 600; font-size: 0.9375rem; line-height: 1.25; }
+.tema-nome small { font-weight: 400; color: var(--texto-2); font-size: 0.8125rem; }
+.comidas-bloco { padding: 0.875rem 1rem; }
+.comidas-bloco h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; }
+.comidas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.125rem 1.25rem; }
+.comidas-lista li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4375rem 0; border-bottom: 1px solid var(--linha); }
+.comidas-lista li:last-child { border-bottom: 0; }
+.comida-nome { font-weight: 600; display: inline-block; }
+.comida-nome::first-letter { text-transform: uppercase; }
+.comida-quando { color: var(--texto-3); font-size: 0.8125rem; text-align: right; }
+@media (min-width: 1000px) { .comidas-lista { grid-template-columns: 1fr 1fr; } .comidas-lista li:nth-last-child(2):nth-child(odd) { border-bottom: 0; } }
 .linha-tempo { list-style: none; margin: 0; padding: 1rem 1rem 0.25rem; }
 .linha-tempo li { position: relative; padding: 0 0 1rem 1.75rem; }
 .linha-tempo li::before { content: ""; position: absolute; left: 0.4375rem; top: 1.1rem; bottom: 0; width: 2px; background: var(--linha); }

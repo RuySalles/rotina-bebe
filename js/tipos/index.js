@@ -32,7 +32,7 @@
 //     emCurso?(ctx) → { titulo, detalhe?, botao } | null   (algo acontecendo agora, ex. dormindo: toma o card PRÓXIMO)
 //     registrarComo?(ctx) → { editarId, dados?, titulo? } | null   (o botão abre um registro existente)
 //     infoRegistro?(ctx, horario, editandoId) → texto,
-//     avisos?(ctx, horario, dados, editandoId) → [{ texto, confirmar? }],
+//     avisos?(ctx, horario, dados, editandoId) → [{ texto, confirmar?, info? }],   (info: só informa, sem ícone de alerta)
 //     aposRegistrar?(ctx, horario, dados) → texto
 //   }
 // }

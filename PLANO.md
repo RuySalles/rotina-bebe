@@ -42,6 +42,11 @@ algo) dizem isso em "Você vai precisar".
 | 23 | Desempenho: atualização do app sem baixar tudo de novo | Média | ✅ |
 | 24 | Desempenho: sincronizar sem peso (menos dados móveis) | Alta | ✅ |
 | 25 | Desempenho: planilha mais rápida | Média | ✅ |
+| 26 | Comidas novas: o que já provou e a primeira vez de cada uma | Média | 🧪 |
+| 27 | Temas: 10 aparências e o Automático (um por dia) | Média | 🧪 |
+
+**Planejamento de 20/12 (depois da fase 25):** entrou a fase 26, **Comidas novas**, para a introdução alimentar.
+Sem mudança no `Code.gs` nem na planilha.
 
 **Revisão de 22/11 (depois de 1 mês de uso):** a ordem foi refeita olhando os registros do mês. Quase todos os
 registros são de alimentação, sono, fralda e banho, mas os primeiros botões da tela são remédios; houve sonos
@@ -872,6 +877,68 @@ antigo até ser aberto de novo, e Ajustes mostra o código do erro e qual pedido
 
 ---
 
+## Fase 26 — Comidas novas · prioridade média
+
+**Por quê:** na introdução alimentar a pergunta é "ele já provou ovo?", "quando foi a primeira vez do morango?" e,
+se aparecer uma manchinha, "o que ele comeu de novo nesses dias?". Hoje o alimento é digitado junto com a porção
+("dois cubos de feijão, um de inhame…"), e o app não sabe separar um do outro.
+
+**O que muda:**
+- Na Alimentação com **fruta** ou **refeição**, continua-se escrevendo em **O que comeu** como hoje: o app reconhece
+  os alimentos no texto e mostra, antes de salvar, "1ª vez: beterraba · já comeu: feijão". Se algum não for
+  reconhecido, há o campo opcional **Outros alimentos** (separados por vírgula); dali em diante ele também passa a
+  ser reconhecido no texto. O primeiro registro de um alimento ganha "1ª vez: …" no Histórico.
+- **A lista já nasce pronta:** o app lê o texto dos registros antigos de fruta e refeição (desde outubro) e reconhece
+  os alimentos que já aparecem lá (feijão, inhame, abóbora, ovo…), com a data verdadeira da primeira vez. Isso é só
+  leitura: nada é regravado na planilha. Um alimento que ele não reconhecer pode ser acrescentado no registro antigo,
+  pela edição de sempre. O que aparece na **primeira semana** de registros de alimentação conta como "desde o começo
+  dos registros" (ele já comia antes de vocês usarem o app), sem a etiqueta 1ª vez.
+- No Resumo, um cartão **Comidas** com a lista do que já provou (e a data da primeira vez), os provados nos últimos
+  7 dias e quantos alimentos diferentes no total.
+- Ao registrar uma anotação do tipo **Sintoma**, o app mostra (só para consulta) os alimentos que foram **1ª vez**
+  nos 3 dias anteriores. Sem conclusões nem recomendações: o rodapé de sempre vale aqui.
+- O relatório para a pediatra ganha a linha "Alimentos novos no período".
+- Uma medalha nova: **Explorador** (10, 25, 50 e 100 alimentos diferentes), que é do bebê, não de quem registra: aparece
+  na tela Comidas e na linha do tempo dos Marcos.
+
+**Você vai precisar:** nada (campo novo opcional dentro de `dados`; registros antigos continuam iguais).
+
+**Como testar:**
+- [ ] Resumo → **Comidas**: a lista já vem com o que ele comeu desde outubro, cada um com a data da primeira vez.
+      Conferir se falta ou sobra algum alimento.
+- [ ] Registrar uma refeição escrevendo "feijão e" um alimento que ele ainda não comeu: antes de salvar aparece
+      "1ª vez: …" só para o novo; no Histórico o registro mostra "1ª vez: …".
+- [ ] Escrever um alimento que o app não conhece em **Outros alimentos**: ele entra na lista do Resumo → Comidas.
+- [ ] Registrar um Sintoma: o alimento novo aparece como novidade dos últimos 3 dias.
+- [ ] Limpeza: desfazer/apagar os registros de teste (se o alimento for de teste, ele some da lista).
+- [ ] Relatório de 30 dias mostra "Alimentos novos no período".
+
+---
+
+## Fase 27 — Temas · prioridade média
+
+**Por quê:** para mudar a cara do app quando enjoar, cada um no seu celular.
+
+**O que muda:**
+- Em Ajustes, um bloco novo **Aparência** com 10 temas: Areia (o de sempre), Algodão, Céu de manhã, Sálvia, Lavanda,
+  Terracota, Oceano, Pêssego, Grafite e Mostarda. Cada um tem claro e escuro (que continuam seguindo o celular) e muda
+  fundo, cartões, textos, cor principal, fonte do título e arredondamento. As cores dos registros não mudam.
+- **Automático:** um tema por dia, em sequência; depois do décimo volta ao primeiro. Quem estiver no Automático vê o
+  mesmo tema no mesmo dia. Se o app estiver aberto na virada do dia, troca sozinho.
+- A escolha é **deste celular** (não vai para a planilha): você e sua esposa escolhem cada um o seu.
+- O relatório impresso e as imagens para compartilhar continuam no visual de sempre.
+
+**Você vai precisar:** nada.
+
+**Como testar:**
+- [ ] Ajustes → **Aparência** → tocar em cada tema: o app muda na hora, no claro e no escuro.
+- [ ] Fechar e abrir o app: abre direto no tema escolhido, sem piscar o de sempre.
+- [ ] No outro celular, o tema continua o dele.
+- [ ] Escolher **Automático**: o bloco diz "hoje: …"; amanhã o tema é outro.
+- [ ] Voltar para **Areia** deixa tudo como era.
+
+---
+
 ## Notas técnicas (para quem for implementar)
 
 - Fase 1: guardar o id do último registro feito no aparelho e usar `store.apagarEvento(id)`; no despertar do sono,
@@ -908,6 +975,17 @@ antigo até ser aberto de novo, e Ajustes mostra o código do erro e qual pedido
 - Fase 11 (feita): `config.inicio_botoes` = JSON { ordem, ocultos } ('' = padrão); `lerBotoesInicio`,
   `aplicarBotoesInicio` e `textoBotoesInicio` em `regras.js` (com testes). No `app.js`, `botoesPadrao()` dá a ordem
   padrão (grandes e faixa) e a escolha é aplicada por cima. Sem mudança no `store.js` nem no `Code.gs`.
+- Fase 27 (feita): `js/temas.js`: `TEMAS` (cores claro/escuro na ordem de `CORES`, fonte e peso do título, raio em px),
+  `temaDoDia` (dias desde 1970 mod 10), `cssDoTema` (só `@media screen`, variáveis do `:root`; o padrão = ''),
+  `aplicarTema`/`escolherTema` (`<style id="tema">`, `meta theme-color`, localStorage `rb_tema` e `rb_tema_css`).
+  O `index.html` tem um script curto que aplica `rb_tema_css` antes de desenhar. `render()` reaplica (Automático
+  vira o dia). CSS: `--titulo-peso`. Bloco `aparencia` em Ajustes (ação `tema`). Sem planilha, sem `registrarAjuste`.
+- Fase 26 (feita): `js/comidas.js` (puro, com testes): `alimentosDe(dados, aprendidos)` lê `dados.quantidade` por um
+  dicionário (compostos primeiro) + `dados.alimentos` (campo novo opcional "Outros alimentos", texto separado por
+  vírgula; sem mudar `SCHEMA_VERSION`); `comidas(ctx)` (cache por contexto: lista, `porEvento` com os novos,
+  `doInicio` = primeira semana de registros de alimentação); `novidadesEntre`, `previa` (formulário), `explorador`.
+  Avisos ganharam `info` (sem ícone de alerta). Vista `comidas` no `app.js`; `resumoPeriodo` devolve
+  `alimentacao.novos`; `linhaDoTempo` inclui o Explorador. Sem mudança no `store.js` nem no Code.gs.
 - Fase 25 (feita): Code.gs versão 9. `adicionarSemRepetir_` busca o id com `createTextFinder(id).matchCase(true)
   .matchEntireCell(true)` na coluna id; em lote com mais de 5 itens (`idsVistos._lerColuna`) lê a coluna uma vez.
   `cabecalho_(aba, nome)` guarda em `CABECALHOS_` (zerado no início do doGet/doPost). `garantirAbas_(forcar)` pula a

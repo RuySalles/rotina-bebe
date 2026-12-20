@@ -13,6 +13,8 @@ const imagemRelatorio = () => import('./imagem-relatorio.js');
 const imagemDaFamilia = () => import('./imagem-familia.js');
 import { metaSemana, conquistasPorPessoa, medalhasNovas, CONQUISTAS, mesesHoje, textoMeses, linhaDoTempo, retrospectiva, mesAnterior, quandoMarco } from './conquistas.js';
 import { graficoEvolucao } from './grafico.js';
+import { TEMAS, AUTOMATICO, lerEscolha, aplicarTema, escolherTema, temaEmUso, amostra } from './temas.js';
+import { comidas, textoCartao as textoCartaoComidas, explorador, textoExplorador } from './comidas.js';
 import {
   resolverEventos, resolverPlanos, criarContexto, montarAgenda, escolherProximo,
   fmtHora, fmtData, fmtDataLonga, chaveDia, rotuloDia, contagem, somarDias, deDataHoraSP,
@@ -228,6 +230,7 @@ function ligarModoSemInternet() {
 }
 
 async function iniciar() {
+  aplicarTema(lerEscolha(), chaveDia(Date.now()));
   ssGravar('rb_falhas', '0');
   lerLink();
   ligarModoSemInternet();
@@ -389,8 +392,9 @@ function atualizarPilula() {
 
 function render() {
   ctx = contexto();
+  aplicarTema(lerEscolha(), chaveDia(ctx.agora)); // no Automático, troca sozinho quando vira o dia
   if (vista !== 'historico') filtroDesenhado = null; // voltar ao Histórico começa de novo pelos primeiros dias
-  const corpo = vista === 'historico' ? vistaHistorico() : vista === 'resumo' ? vistaResumo() : vista === 'marcos' ? vistaMarcos() : vista === 'relatorio' ? vistaRelatorio()
+  const corpo = vista === 'historico' ? vistaHistorico() : vista === 'resumo' ? vistaResumo() : vista === 'marcos' ? vistaMarcos() : vista === 'comidas' ? vistaComidas() : vista === 'relatorio' ? vistaRelatorio()
     : vista === 'familia' ? vistaFamilia()
     : vista === 'ajustes' ? vistaAjustes() : vistaInicio();
   const html = `
@@ -472,7 +476,7 @@ function textoAgenda() {
 }
 
 function navegacao() {
-  const aba = ['relatorio', 'familia', 'marcos'].includes(vista) ? 'resumo' : vista; // abrem de dentro do Resumo
+  const aba = ['relatorio', 'familia', 'marcos', 'comidas'].includes(vista) ? 'resumo' : vista; // abrem de dentro do Resumo
   const item = (id, rotulo) => `
     <button class="nav-item ${aba === id ? 'nav-item--ativo' : ''}" data-acao="vista" data-vista="${id}" ${aba === id ? 'aria-current="page"' : ''}>
       ${ICONES[id]}<span>${rotulo}</span>
@@ -830,6 +834,15 @@ function vistaResumo() {
         </span>
         <span class="bloco-seta" aria-hidden="true"></span>
       </button>
+      ${TIPOS.alimentacao ? `
+        <button class="cartao rel-abrir" data-acao="vista" data-vista="comidas" ${estiloCor(TIPOS.alimentacao)}>
+          <span class="icone icone--pequeno">${TIPOS.alimentacao.icone}</span>
+          <span class="bloco-textos">
+            <span class="bloco-titulo">Comidas</span>
+            <span class="bloco-detalhe">${esc(textoCartaoComidas(ctx))}</span>
+          </span>
+          <span class="bloco-seta" aria-hidden="true"></span>
+        </button>` : ''}
       ${medidas ? `
         <button class="cartao rel-abrir" data-acao="ver-historico" data-tipo="medidas" ${estiloCor(medidas)}>
           <span class="icone icone--pequeno">${medidas.icone}</span>
@@ -839,6 +852,34 @@ function vistaResumo() {
           </span>
           <span class="bloco-seta" aria-hidden="true"></span>
         </button>` : ''}
+    </div>`;
+}
+
+/** Comidas (fase 26): o que ele já provou, as novidades da semana e a medalha Explorador. */
+function vistaComidas() {
+  const { lista } = comidas(ctx);
+  const semana = lista.filter((c) => !c.doInicio && c.primeira > ctx.agora - 7 * 24 * 60 * 60 * 1000);
+  const medalhas = explorador(ctx);
+  const item = (c) => `
+    <li>
+      <span class="comida-nome">${esc(c.nome)}</span>
+      <span class="comida-quando">${c.doInicio ? 'desde o começo dos registros' : `1ª vez ${esc(fmtData(c.primeira))}`} · ${c.vezes} ${c.vezes === 1 ? 'vez' : 'vezes'}</span>
+    </li>`;
+  return `
+    <div class="relatorio comidas" ${estiloCor(TIPOS.alimentacao)}>
+      <div class="rel-barra">
+        <button class="botao botao--leve rel-voltar" data-acao="vista" data-vista="resumo">‹ Resumo</button>
+      </div>
+      <header class="rel-cabeca">
+        <p class="rel-sobre">Comidas</p>
+        <h2 class="rel-titulo">${lista.length} ${lista.length === 1 ? 'alimento' : 'alimentos diferentes'}</h2>
+        <p class="rel-idade">🧭 Explorador${medalhas.length ? ` de ${medalhas.at(-1).n}` : ''} · ${esc(textoExplorador(lista.length))}</p>
+      </header>
+      ${lista.length ? `
+        ${semana.length ? `<section class="cartao comidas-bloco"><h3>Novidades dos últimos 7 dias</h3><ul class="comidas-lista">${semana.map(item).join('')}</ul></section>` : ''}
+        <section class="cartao comidas-bloco"><h3>Tudo o que já provou</h3><ul class="comidas-lista">${lista.map(item).join('')}</ul></section>
+        <p class="ajuda">Os alimentos vêm do que foi escrito em "O que comeu" (fruta e refeição). Se algum não aparecer, edite o registro e escreva em "Outros alimentos".</p>`
+        : '<p class="vazio vazio--grande">Ao registrar fruta ou refeição, escreva em "O que comeu" (ex. 2 cubos de feijão e abóbora).</p>'}
     </div>`;
 }
 
@@ -1176,7 +1217,31 @@ function vistaAjustes() {
       ${bloco('historico-ajustes', cabecaBloco('Histórico de ajustes', ultimoAjuste
         ? `Última mudança: ${quandoCurto(ultimoAjuste.t, ctx.agora)}${ultimoAjuste.quem ? ` · ${ultimoAjuste.quem}` : ''}`
         : 'Nenhuma mudança ainda'), conteudoHistoricoAjustes())}
+      ${bloco('aparencia', cabecaBloco('Aparência', textoAparencia()), conteudoAparencia())}
       ${bloco('celular', cabecaBloco('Este celular', [store.lerApelido(), textoSyncCurto()].filter(Boolean).join(' · ')), conteudoCelular())}
+    </div>`;
+}
+
+/** Fase 27: tema deste celular (não vai para a planilha; cada um escolhe o seu). */
+function textoAparencia() {
+  const escolha = lerEscolha();
+  const tema = temaEmUso(escolha, chaveDia(Date.now()));
+  return escolha === AUTOMATICO ? `Automático · hoje: ${tema.nome}` : tema.nome;
+}
+
+function conteudoAparencia() {
+  const escolha = lerEscolha();
+  const hoje = temaEmUso(AUTOMATICO, chaveDia(Date.now()));
+  const opcao = (valor, nome, detalhe, cores) => `
+    <button type="button" class="tema-opcao ${escolha === valor ? 'tema-opcao--ativo' : ''}" data-acao="tema" data-tema="${esc(valor)}" aria-pressed="${escolha === valor}">
+      <span class="tema-amostra" aria-hidden="true">${cores.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+      <span class="tema-nome">${esc(nome)}${detalhe ? `<small>${esc(detalhe)}</small>` : ''}</span>
+    </button>`;
+  return `
+    <p class="ajuda">Só neste celular: cada um escolhe o seu. O claro e o escuro continuam seguindo o celular.</p>
+    <div class="temas">
+      ${opcao(AUTOMATICO, 'Automático', `um por dia, em sequência · hoje: ${hoje.nome}`, amostra(hoje))}
+      ${TEMAS.map((t) => opcao(t.id, t.nome, t.padrao ? 'o de sempre' : '', amostra(t))).join('')}
     </div>`;
 }
 
@@ -1958,7 +2023,7 @@ function abrirFolha(tipoId, eventoId = null, extra = {}) {
       }
     }
     form.querySelector('#avisos').innerHTML = avisos.map((a) => `
-      <p class="aviso ${a.confirmar ? 'aviso--forte' : ''}">${ICONES.alerta}<span>${esc(a.texto)}</span></p>`).join('');
+      <p class="aviso ${a.confirmar ? 'aviso--forte' : a.info ? 'aviso--info' : ''}">${a.info ? '' : ICONES.alerta}<span>${esc(a.texto)}</span></p>`).join('');
     const precisa = avisos.some((a) => a.confirmar);
     const confirmar = form.querySelector('#confirmar');
     confirmar.hidden = !precisa;
@@ -2045,6 +2110,9 @@ app.addEventListener('click', async (e) => {
     vista = b.dataset.vista;
     render();
     window.scrollTo({ top: 0 });
+  } else if (acao === 'tema') {
+    escolherTema(b.dataset.tema, chaveDia(Date.now()));
+    render();
   } else if (acao === 'registrar') {
     const tipoId = b.dataset.tipo;
     // Tipos em que o botão depende do outro celular (ex. sono já iniciado lá): confere antes de abrir,

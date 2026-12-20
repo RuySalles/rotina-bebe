@@ -7,6 +7,7 @@ import { chaveDia, somarDias, deDataHoraSP, limitesDia, ms, fmtData, idadeTexto 
 import { temLeite } from './tipos/alimentacao.js';
 import { minutosNoDia } from './tipos/sono.js';
 import { anotacoesEntre } from './tipos/anotacao.js';
+import { explorador } from './comidas.js';
 import { papel, placarEntre } from './familia.js';
 
 const HORA = 3600000;
@@ -154,6 +155,10 @@ export function linhaDoTempo(ctx, nascimento) {
       if (d > hoje) break;
       itens.push({ t: meioDia(d), tipo: 'mes', texto: `Fez ${textoIdadeMeses(n)}`, idade: '' });
     }
+  }
+  // Fase 26: medalha Explorador (é do bebê): 10, 25, 50 e 100 alimentos diferentes.
+  for (const m of explorador(ctx)) {
+    itens.push({ t: m.t, tipo: 'marco', texto: `🧭 Explorador: ${m.n} alimentos diferentes`, idade: dataValida(nascimento) ? idadeTexto(nascimento, m.t) : '' });
   }
   for (const m of anotacoesEntre(ctx, 0, ctx.agora, 'Marco')) {
     itens.push({ t: m.t, tipo: 'marco', texto: m.texto, idade: dataValida(nascimento) ? idadeTexto(nascimento, m.t) : '' });

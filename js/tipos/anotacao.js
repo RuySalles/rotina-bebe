@@ -2,6 +2,7 @@
 // Entram no Relatório (todas do período) e os marcos entram na imagem do grupo da família (nunca os sintomas).
 
 import { fmtData, fmtHora, chaveDia } from '../regras.js';
+import { novidadesEntre } from '../comidas.js';
 
 export const CATEGORIAS = ['Sintoma', 'Marco', 'Pergunta', 'Outro']; // Pergunta: dúvida para a próxima consulta (vai para o topo do relatório)
 
@@ -60,7 +61,15 @@ export default {
     },
 
     avisos(ctx, horario, dados) {
-      return textoAnotacao(dados) ? [] : [{ texto: 'Escreva a anotação antes de salvar.', confirmar: true }];
+      const avisos = textoAnotacao(dados) ? [] : [{ texto: 'Escreva a anotação antes de salvar.', confirmar: true }];
+      // Fase 26: só para consulta, os alimentos que foram novidade nos 3 dias antes (sem tirar conclusão nenhuma).
+      if (categoria(dados) === 'Sintoma' && Number.isFinite(horario)) {
+        const novos = novidadesEntre(ctx, horario - 3 * 24 * 60 * 60 * 1000, horario);
+        if (novos.length) {
+          avisos.push({ info: true, texto: `Alimentos novos nos 3 dias antes: ${novos.map((n) => `${n.nome} (${fmtData(n.t)})`).join(', ')}.` });
+        }
+      }
+      return avisos;
     }
   }
 };

@@ -1,7 +1,9 @@
+import { comidas, previa, juntar, normalizar, lerOutros } from '../comidas.js';
 import { proximaPorRecorrencia, fmtHora, fmtDuracao, fmtDuracaoCurta, chaveDia, numero, ritmoLeite, preverLeite, periodoRitmo } from '../regras.js';
 
 // O que foi, em dados.itens (pode ser mais de um no mesmo registro): leite (com dados.ml), fruta, refeição
 // (papinha, sopa…). dados.quantidade guarda o texto do que comeu; dados.observacao, uma observação.
+// dados.alimentos (fase 26, opcional): alimentos que o app não reconheceu no texto, separados por vírgula (js/comidas.js).
 // Registros antigos (schema_version 1) só tinham o texto: migrar() deduz itens e ml dele, sem regravar nada.
 export const ITENS = [
   { valor: 'leite', rotulo: 'Leite' },
@@ -114,6 +116,10 @@ function textoRegistro(dados) {
   const comida = itens.filter((v) => v !== 'leite');
   if (dados.quantidade) partes.push(dados.quantidade);
   else if (comida.length) partes.push(comida.map((v) => ROTULO[v]).join(' e '));
+  // "Outros alimentos" só aparece se acrescenta algo ao que já está escrito em "O que comeu".
+  const jaEscrito = normalizar(dados.quantidade);
+  const outros = lerOutros(dados.alimentos).filter((n) => !jaEscrito.includes(normalizar(n)));
+  if (outros.length) partes.push(outros.join(', '));
   if (dados.observacao) partes.push(dados.observacao);
   return partes.join(' · ');
 }
@@ -166,6 +172,10 @@ export default {
       mostrarSe: (dados) => (dados.itens || []).some((v) => v !== 'leite') || !!dados.quantidade,
       atalhos: (ctx, dados) => textosRecentes(ctx, dados.itens).map((t) => ({ valor: t, rotulo: t }))
     },
+    {
+      id: 'alimentos', rotulo: 'Outros alimentos', tipo: 'texto', placeholder: 'Só se o app não reconhecer, ex. quiabo',
+      mostrarSe: (dados) => (dados.itens || []).some((v) => v !== 'leite') || !!dados.alimentos
+    },
     { id: 'observacao', rotulo: 'Observação', tipo: 'texto', placeholder: 'Opcional' }
   ],
 
@@ -191,8 +201,10 @@ export default {
     return ultimo ? { ml: mlDe(ultimo) } : {};
   },
 
-  resumo(dados) {
-    return { texto: textoRegistro(dados) || 'Alimentou' };
+  resumo(dados, ctx, evento) {
+    const texto = textoRegistro(dados) || 'Alimentou';
+    const novos = ctx && evento ? comidas(ctx).porEvento.get(evento.id)?.novos || [] : [];
+    return { texto: novos.length ? `${texto} · 1ª vez: ${juntar(novos)}` : texto };
   },
 
   resumoDia(ctx, dia) {
@@ -272,12 +284,27 @@ export default {
       }];
     },
 
-    avisos(ctx, horario, dados) {
+    avisos(ctx, horario, dados, editandoId) {
       const itens = dados.itens || [];
+      const avisos = [];
       if (itens.includes('leite') && dados.ml === null) {
-        return [{ texto: 'Faltou dizer quantos mL de leite (dá para registrar assim mesmo).' }];
+        avisos.push({ texto: 'Faltou dizer quantos mL de leite (dá para registrar assim mesmo).' });
       }
-      return [];
+      // Fase 26: o que o app entendeu do texto, e o que seria a primeira vez.
+      if (itens.some((v) => v !== 'leite') && (String(dados.quantidade || '').trim() || String(dados.alimentos || '').trim())) {
+        const p = previa(ctx, horario, dados, editandoId);
+        const conhecidos = p.alimentos.filter((n) => !p.novos.includes(n));
+        const partes = [];
+        if (p.novos.length) partes.push(`1ª vez: ${juntar(p.novos)}`);
+        if (conhecidos.length) partes.push(`já comeu: ${juntar(conhecidos)}`);
+        avisos.push({
+          info: true,
+          texto: p.alimentos.length
+            ? `${partes.join(' · ')}. Faltou algum? Escreva em "Outros alimentos".`
+            : 'Nenhum alimento reconhecido no texto. Se quiser, escreva em "Outros alimentos" (ex. quiabo, lentilha).'
+        });
+      }
+      return avisos;
     }
   }
 };

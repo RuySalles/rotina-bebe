@@ -28,6 +28,10 @@ Publicado no GitHub Pages (`.github/workflows/pages.yml`). Backend: Google Apps 
 - `js/familia.js` → placar da família (só rotina conta; ponto do `autor`, quem registrou primeiro) + HTML da tela;
   `js/imagem-familia.js` → imagens para o grupo: placar, retrospectiva e linha do tempo (nunca temperatura, remédios
   nem sintomas); `js/desenho.js` → canvas comum. `js/conquistas.js` → meta da semana, medalhas, marcos, retrospectiva
+- `js/comidas.js` → alimentos reconhecidos no "O que comeu" (+ "Outros alimentos"), primeira vez de cada um, cartão
+  Comidas no Resumo, novidades no Sintoma e no relatório, medalha Explorador (do bebê). Só leitura dos registros
+- `js/temas.js` → 10 temas (claro/escuro) e o Automático (um por dia); escolha por celular (localStorage), em
+  Ajustes → Aparência. Tema = só variáveis do `:root`; as cores dos tipos não mudam. Para criar um, acrescente em `TEMAS`
 - `js/grafico.js` → gráfico de evolução (SVG) para tipos com `evolucao(ctx)`, ex. `js/tipos/medidas.js` (peso em kg,
   altura e cabeça em cm; diferença desde a anterior; nunca comparar com curvas de crescimento)
 - `js/tipos/vacina.js` (próxima dose, aviso e lembrete), `js/tipos/consulta.js` (agendavel: marcada à frente) e

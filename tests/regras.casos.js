@@ -15,6 +15,8 @@ import { papel, porcentagens, montarPlacar } from '../js/familia.js';
 import { diaCompleto, metaSemana, conquistasPorPessoa, medalhasNovas, mesesHoje, textoMeses, diaDoMes, linhaDoTempo, retrospectiva, mesAnterior } from '../js/conquistas.js';
 import { fmtPeso, fmtCm, textoDiferencas, serie } from '../js/tipos/medidas.js';
 import { pendentes, avisosVacina, nomePendente } from '../js/tipos/vacina.js';
+import { alimentosDe, lerOutros, comidas, novidadesEntre, previa, explorador, juntar } from '../js/comidas.js';
+import { TEMAS, temaDoDia, temaEmUso, cssDoTema, PADRAO, AUTOMATICO } from '../js/temas.js';
 import { diasParaMedia, numerosDoDia, resumoPeriodo, blocosResumo, comparar, seriesRelatorio, maiorSemCoco } from '../js/resumo.js';
 
 export function igual(obtido, esperado, msg = '') {
@@ -1198,5 +1200,75 @@ export function casos({ grupo, teste }) {
     const nomes = { alimentacao: 'Alimentação', sono: 'Sono', fralda: 'Fralda', banho: 'Banho' };
     const d = descreverAjuste({ chave: 'config:inicio_botoes', antes: '', depois: '{"ordem":["sono","alimentacao","fralda","banho"],"ocultos":["banho"]}' }, nomes);
     igual(d, { rotulo: 'Botões da tela inicial', antes: 'padrão', depois: 'Sono, Alimentação, Fralda · escondido: Banho' });
+  });
+
+  grupo('Comidas novas');
+  teste('Reconhece os alimentos no texto, compostos antes dos simples', () => {
+    igual(alimentosDe({ quantidade: 'Dois cubos de feijão, um de batata-doce e couve-flor' }), ['feijão', 'batata-doce', 'couve-flor']);
+    igual(alimentosDe({ quantidade: 'Batata, couve e carne moída' }), ['batata', 'couve', 'carne']);
+    igual(alimentosDe({ quantidade: 'Macarrão com maçã' }), ['macarrão', 'maçã']);
+    igual(alimentosDe({ quantidade: 'Sopa de legumes' }), []);
+    igual(alimentosDe({ quantidade: 'Ovos e banana, banana de novo' }), ['ovo', 'banana']);
+  });
+  teste('Outros alimentos: lista separada e aprendida para o texto', () => {
+    igual(lerOutros('Quiabo, lentilha e jiló'), ['quiabo', 'lentilha', 'jiló']);
+    igual(alimentosDe({ quantidade: 'Sopa de jiló', alimentos: '' }, ['jiló']), ['jiló']);
+    igual(alimentosDe({ quantidade: 'Arroz', alimentos: 'Feijão, jiló' }), ['arroz', 'feijão', 'jiló']);
+  });
+  teste('Primeira vez, novidades do período, prévia e Explorador', () => {
+    const com = (dia, hora, texto, extra = {}) => linha('alimentacao', T(dia, hora), { itens: ['refeicao'], ml: null, quantidade: texto, observacao: '', ...extra }, { schema_version: '2' });
+    const linhasC = [
+      linha('alimentacao', '2026-10-01T08:00:00-03:00', { itens: ['leite'], ml: 120, quantidade: '', observacao: '' }, { schema_version: '2' }),
+      com('25', '11:00', 'Feijão e arroz', { }),
+      linha('alimentacao', T('25', '12:00'), { itens: ['leite'], ml: 180, quantidade: '', observacao: '' }, { schema_version: '2' }),
+      com('26', '11:00', 'Feijão e ovo'),
+      com('27', '11:00', 'Sopa de jiló', { alimentos: 'jiló' }),
+      com('28', '11:00', 'Feijão, jiló'),
+      com('30', '11:00', 'Banana') // depois de "agora": não conta
+    ];
+    const c = montar(linhasC, t('29', '12:00'));
+    const r = comidas(c);
+    igual(r.lista.map((x) => [x.nome, x.vezes]), [['jiló', 2], ['ovo', 1], ['feijão', 3], ['arroz', 1]]);
+    const novosPorDia = [...r.porEvento.values()].map((v) => v.novos.join('+'));
+    igual(novosPorDia, ['feijão+arroz', 'ovo', 'jiló', '']);
+    // Comida já na primeira semana de registros: ele já comia antes, não é "1ª vez".
+    const doComeco = montar([com('25', '08:00', 'Banana'), com('27', '11:00', 'Banana e pera'), com('29', '11:00', 'Pera e ovo')], t('29', '12:00'));
+    igual([...comidas(doComeco).porEvento.values()].map((v) => v.novos.join('+')), ['', '', '']);
+    igual(novidadesEntre(doComeco, 0, t('29', '12:00')), []);
+    const depoisDaSemana = montar([com('25', '08:00', 'Banana'), linha('alimentacao', '2026-11-03T11:00:00-03:00', { itens: ['fruta'], quantidade: 'Kiwi' }, { schema_version: '2' })], Date.parse('2026-11-04T12:00:00-03:00'));
+    igual(novidadesEntre(depoisDaSemana, 0, Date.parse('2026-11-04T12:00:00-03:00')).map((n) => n.nome), ['kiwi']);
+    igual(novidadesEntre(c, t('26', '00:00'), t('27', '23:59')).map((n) => n.nome), ['ovo', 'jiló']);
+    igual(previa(c, t('29', '11:00'), { itens: ['refeicao'], quantidade: 'Ovo e abóbora' }).novos, ['abóbora']);
+    igual(previa(c, t('25', '10:00'), { itens: ['refeicao'], quantidade: 'Ovo' }).novos, ['ovo'], 'antes da primeira vez, ainda é novo');
+    igual(previa(doComeco, t('26', '10:00'), { itens: ['refeicao'], quantidade: 'Kiwi' }).novos, [], 'primeira semana: não marca');
+    igual(explorador(c), []);
+    igual(juntar(['ovo', 'jiló', 'arroz']), 'ovo, jiló e arroz');
+  });
+
+  grupo('Temas');
+  teste('Lista de temas completa e sem repetir', () => {
+    igual(TEMAS.length, 10);
+    igual(new Set(TEMAS.map((x) => x.id)).size, 10);
+    for (const x of TEMAS) for (const modo of ['claro', 'escuro']) {
+      verdade(x[modo].length === 7 && x[modo].every((c) => /^#[0-9a-f]{6}$/.test(c)), `${x.id} ${modo}`);
+    }
+    igual(PADRAO, 'areia');
+  });
+  teste('Automático: um por dia, em sequência, e volta ao primeiro', () => {
+    const dias = Array.from({ length: 11 }, (_, n) => `2026-12-${String(20 + n).padStart(2, '0')}`).concat(['2027-01-01']);
+    const ids = dias.map((d) => temaDoDia(d).id);
+    igual(new Set(ids.slice(0, 10)).size, 10, 'dez dias seguidos, dez temas');
+    igual(ids[10], ids[0], 'no 11º dia volta');
+    igual(temaDoDia('2026-12-31').id !== temaDoDia('2027-01-01').id, true, 'virada de ano também troca');
+    igual(temaEmUso(AUTOMATICO, '2026-12-20').id, ids[0]);
+    igual(temaEmUso('lavanda', '2026-12-20').id, 'lavanda');
+    igual(temaEmUso('nao-existe', '2026-12-20').id, 'areia');
+  });
+  teste('CSS do tema: só na tela, com claro e escuro; o padrão não precisa', () => {
+    igual(cssDoTema(TEMAS[0]), '');
+    const css = cssDoTema(TEMAS.find((x) => x.id === 'grafite'));
+    verdade(css.startsWith('@media screen{:root{--fundo:#f4f4f2;'), css);
+    verdade(css.includes('(prefers-color-scheme:dark){:root{--fundo:#0b0b0b;'), css);
+    verdade(css.includes('--primaria-texto:#0b0b0b') && css.includes('--titulo-peso:700') && css.includes('--raio:0.5rem'), css);
   });
 }

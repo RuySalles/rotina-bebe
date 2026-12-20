@@ -9,6 +9,7 @@ import { minutosNoDia } from './tipos/sono.js';
 import { temCoco } from './tipos/fralda.js';
 import { MEDIDAS, serie as serieMedida } from './tipos/medidas.js';
 import { anotacoesEntre } from './tipos/anotacao.js';
+import { novidadesEntre } from './comidas.js';
 import { pendentes as vacinasPendentes } from './tipos/vacina.js';
 
 const HORA = 3600000;
@@ -138,7 +139,8 @@ export function resumoPeriodo(ctx, tipos, inicio, fim) {
       mamadeirasDia: comLeite.length ? media(comLeite.map((n) => n.mamadeiras)) : null,
       refeicoesDia: porDia.some((n) => n.refeicoes) ? media(porDia.map((n) => n.refeicoes)) : null,
       frutasDia: porDia.some((n) => n.frutas) ? media(porDia.map((n) => n.frutas)) : null,
-      comecou
+      comecou,
+      novos: novidadesEntre(ctx, inicio, fim) // fase 26: alimentos provados pela primeira vez no período
     },
     sono: {
       horasDia: comSono.length ? media(comSono.map((n) => n.sonoMin)) / 60 : null,
@@ -217,6 +219,12 @@ export function blocosResumo(r, ant) {
     alim.push({
       rotulo: 'Comida', valor: `${partes.join(' e ')} por dia`,
       detalhe: a.comecou.map((c) => `${c.nome} desde ${fmtData(c.desde)}`).join(' · ')
+    });
+  }
+  if (a.novos?.length) {
+    alim.push({
+      rotulo: 'Alimentos novos', valor: qtd(a.novos.length, 'alimento', 'alimentos'),
+      detalhe: a.novos.map((n) => `${n.nome} (${fmtData(n.t)})`).join(', ')
     });
   }
   if (alim.length) blocos.push({ id: 'alimentacao', titulo: 'Alimentação', linhas: alim });

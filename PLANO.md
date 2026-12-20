@@ -46,7 +46,7 @@ algo) dizem isso em "Você vai precisar".
 | 27 | Temas: 10 aparências e o Automático (um por dia) | Média | ✅ |
 | 28 | O que os registros mostram (insights na aba Resumo) | Alta | ✅ |
 | 29 | Amoxicilina vira remédio cadastrado (sem remédio fixo no código) | Média | ✅ |
-| 30 | Lembrete para conferir a dose do Tylenol quando entra um peso novo | Média | 🧪 |
+| 30 | Lembrete para conferir a dose do Tylenol quando entra um peso novo | Média | ✅ |
 
 **Planejamento de 20/12 (depois da fase 25):** entrou a fase 26, **Comidas novas**, para a introdução alimentar.
 Sem mudança no `Code.gs` nem na planilha.

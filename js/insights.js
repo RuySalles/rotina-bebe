@@ -209,14 +209,17 @@ export function tendencias(ctx) {
 }
 
 // ---------------------------------------------------------------------------
-// Tudo junto, para o cartão do Resumo (uma vez por contexto)
+// Tudo junto, para o cartão do Resumo. Só depende dos registros e do dia (a noite de ontem conta a partir das 6h),
+// então fica guardado enquanto os dois não mudam.
 // ---------------------------------------------------------------------------
 
 const cache = new WeakMap();
 
 /** [{ id, emoji, titulo, texto, detalhe?, linhas?, base }] */
 export function insights(ctx) {
-  if (cache.has(ctx)) return cache.get(ctx);
+  const chave = `${chaveDia(ctx.agora)}|${horaDecimal(ctx.agora) >= 6}`;
+  const guardado = cache.get(ctx.eventos);
+  if (guardado && guardado.chave === chave) return guardado.lista;
   const ontem = somarDias(chaveDia(ctx.agora), -1);
   const ns = noites(ctx, somarDias(ontem, -(SEMANAS_SONO * 7 - 1)), ontem);
   const lista = [];
@@ -259,6 +262,6 @@ export function insights(ctx) {
     });
   }
 
-  cache.set(ctx, lista);
+  cache.set(ctx.eventos, { chave, lista });
   return lista;
 }

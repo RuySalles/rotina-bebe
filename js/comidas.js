@@ -136,14 +136,16 @@ export function aprendidosDe(eventos) {
 const SEMANA = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * Tudo o que já provou (só registros até agora), calculado uma vez por contexto:
+ * Tudo o que já provou (só registros até agora). Guardado enquanto os registros são os mesmos (ctx.eventos só muda
+ * quando os dados mudam) e nenhum registro de comida "do futuro" passou a contar:
  * { lista: [{ nome, primeira, ultima, vezes, doInicio }] (a primeira vez mais recente primeiro),
  *   porEvento: Map(id → { t, alimentos, novos }), aprendidos }.
  */
 const cache = new WeakMap();
 export function comidas(ctx) {
-  if (cache.has(ctx)) return cache.get(ctx);
   const registros = registrosDeComida(ctx).filter((e) => e.t <= ctx.agora);
+  const guardado = cache.get(ctx.eventos);
+  if (guardado && guardado.n === registros.length) return guardado.r;
   const inicio = ctx.doTipo('alimentacao')[0]?.t ?? Infinity;
   const aprendidos = aprendidosDe(registros);
   const porNome = new Map();
@@ -162,7 +164,7 @@ export function comidas(ctx) {
     porEvento.set(e.id, { t: e.t, alimentos, novos });
   }
   const r = { lista: [...porNome.values()].sort((a, b) => b.primeira - a.primeira), porEvento, aprendidos };
-  cache.set(ctx, r);
+  cache.set(ctx.eventos, { n: registros.length, r });
   return r;
 }
 

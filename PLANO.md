@@ -42,8 +42,8 @@ algo) dizem isso em "Você vai precisar".
 | 23 | Desempenho: atualização do app sem baixar tudo de novo | Média | ✅ |
 | 24 | Desempenho: sincronizar sem peso (menos dados móveis) | Alta | ✅ |
 | 25 | Desempenho: planilha mais rápida | Média | ✅ |
-| 26 | Comidas novas: o que já provou e a primeira vez de cada uma | Média | 🧪 |
-| 27 | Temas: 10 aparências e o Automático (um por dia) | Média | 🧪 |
+| 26 | Comidas novas: o que já provou e a primeira vez de cada uma | Média | ✅ |
+| 27 | Temas: 10 aparências e o Automático (um por dia) | Média | ✅ |
 
 **Planejamento de 20/12 (depois da fase 25):** entrou a fase 26, **Comidas novas**, para a introdução alimentar.
 Sem mudança no `Code.gs` nem na planilha.
